@@ -1,0 +1,3041 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RotaBul — Kişisel Seyahat Planlayıcı</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  /* ── Brand ── */
+  --brand:#2954E0;
+  --brand-dark:#1D3FB0;
+  --brand-light:#EEF2FF;
+  --accent:#FF6B4A;
+  --accent-light:#FFF1ED;
+  --success:#16A34A;
+  --success-light:#ECFDF3;
+  --warn:#D97706;
+  --warn-light:#FFF7ED;
+  --danger:#DC2626;
+  --danger-light:#FEF2F2;
+
+  /* ── Neutrals ── */
+  --ink:#111827;
+  --ink-soft:#6B7280;
+  --ink-faint:#9CA3AF;
+  --bg:#F5F6FA;
+  --surface:#FFFFFF;
+  --surface-2:#F1F3F8;
+  --border:#E5E7EB;
+  --border-soft:#EFF1F5;
+
+  /* ── Radii / shadow ── */
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-xl:20px;
+  --shadow-sm:0 1px 2px rgba(16,24,40,.06);
+  --shadow:0 4px 14px -2px rgba(16,24,40,.10), 0 2px 4px -2px rgba(16,24,40,.05);
+  --shadow-lg:0 16px 40px -10px rgba(16,24,40,.18);
+}
+
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:'Inter',sans-serif;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.mono{font-family:'JetBrains Mono',monospace}
+button{font-family:inherit}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D7DBE3;border-radius:4px}
+
+/* ══════════════ APP SHELL ══════════════ */
+.app{min-height:100vh;display:flex;flex-direction:column}
+
+.topbar{
+  height:60px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;gap:28px;
+  position:sticky;top:0;z-index:200;
+}
+.topbar.hidden{display:none}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;color:var(--ink);flex-shrink:0}
+.brand-mark{
+  width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--brand),#5B7CF0);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0;
+}
+.topnav{display:flex;gap:4px;flex:1}
+.topnav-item{
+  display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;
+  font-size:13.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;
+  border:none;background:transparent;transition:background .15s,color .15s;
+}
+.topnav-item:hover{background:var(--surface-2);color:var(--ink)}
+.topnav-item.active{background:var(--brand-light);color:var(--brand)}
+.topnav-item .count{
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;
+  background:var(--surface-2);color:var(--ink-soft);border-radius:999px;
+  padding:1px 6px;min-width:16px;text-align:center;
+}
+.topnav-item.active .count{background:rgba(41,84,224,.14);color:var(--brand)}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font-size:13.5px;font-weight:600;border-radius:9px;border:none;cursor:pointer;
+  padding:9px 16px;transition:background .15s,border-color .15s,transform .1s;
+  white-space:nowrap;
+}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-primary:disabled{background:#C7D2EE;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn-sm{padding:6px 12px;font-size:12.5px}
+.btn-icon{width:34px;height:34px;padding:0;border-radius:9px}
+
+/* ══════════════ VIEW CONTAINERS ══════════════ */
+.view{display:none;flex:1}
+.view.active{display:flex;flex-direction:column}
+.viewport{flex:1;display:flex;flex-direction:column}
+
+/* Placeholder utility */
+.container{max-width:1180px;margin:0 auto;width:100%;padding:0 24px}
+
+/* ══════════════ WELCOME / HERO ══════════════ */
+.welcome{ position:relative; padding-bottom:64px; background:var(--bg); }
+.hero-band{
+  position:relative; overflow:hidden; padding:72px 24px 132px;
+  background:linear-gradient(125deg,#1A2B6B 0%,#2954E0 48%,#3D6BF0 75%,#5B7CF0 100%);
+}
+.hero-shape{position:absolute; pointer-events:none;}
+.hero-shape-1{
+  top:-60px; right:-40px; width:420px; height:420px;
+  background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,0));
+  clip-path:polygon(30% 0%,100% 0%,100% 70%,55% 100%,0% 60%);
+}
+.hero-shape-2{
+  bottom:-120px; left:-80px; width:340px; height:340px;
+  background:linear-gradient(135deg, rgba(255,107,74,.22), rgba(255,107,74,0));
+  clip-path:polygon(0 20%,80% 0%,100% 65%,40% 100%,0% 80%);
+}
+.hero-shape-3{
+  top:18%; left:6%; width:120px; height:120px; opacity:.5;
+  background:transparent; border:2px solid rgba(255,255,255,.18);
+  clip-path:polygon(50% 0%,100% 38%,82% 100%,18% 100%,0% 38%);
+}
+.hero-lines{
+  position:absolute; inset:0; pointer-events:none; opacity:.5;
+  background-image:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0px, rgba(255,255,255,.05) 1px, transparent 1px, transparent 46px);
+}
+.hero-content{position:relative; z-index:2; max-width:780px; margin:0 auto; text-align:center}
+.hero-kicker{
+  display:inline-flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700;
+  color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22);
+  padding:6px 14px; border-radius:999px; letter-spacing:.3px; margin-bottom:22px;
+}
+.hero-kicker .dot{width:6px;height:6px;border-radius:50%;background:#6BFFB0}
+.hero-headline{
+  font-size:clamp(32px,4.6vw,50px); font-weight:800; color:#fff; letter-spacing:-1px;
+  line-height:1.12; margin-bottom:14px;
+}
+.hero-subline{
+  font-size:16px; color:rgba(255,255,255,.78); font-weight:400; max-width:480px;
+  margin:0 auto;
+}
+
+/* Yüzen arama çubuğu */
+.search-bar-wrap{
+  position:relative; z-index:3; max-width:980px; margin:-64px auto 0; padding:0 24px;
+}
+.search-bar{
+  background:#fff; border-radius:18px; box-shadow:var(--shadow-lg);
+  display:flex; align-items:stretch; padding:8px; gap:4px;
+}
+.search-field{
+  position:relative; flex:1; display:flex; align-items:center; gap:10px;
+  padding:10px 14px; border-radius:13px; cursor:pointer; transition:background .15s;
+  min-width:0;
+}
+.search-field:hover{background:var(--surface-2)}
+.search-field-icon{font-size:17px; flex-shrink:0; opacity:.75}
+.search-field-content{flex:1; min-width:0; text-align:left}
+.search-field-content label{display:block; font-size:10.5px; font-weight:700; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.3px; margin-bottom:1px}
+.search-field-content input{
+  border:none; outline:none; font-size:13.5px; font-weight:600; color:var(--ink); width:100%;
+  font-family:'Inter',sans-serif; background:transparent;
+}
+.search-field-content input::placeholder{color:var(--ink-faint); font-weight:500}
+.search-field-value{font-size:13.5px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.search-field-value.muted{color:var(--ink-faint); font-weight:500}
+.search-divider{width:1px; background:var(--border-soft); margin:6px 0; flex-shrink:0}
+.hero-search-btn{
+  flex-shrink:0; display:flex; align-items:center; gap:8px; padding:0 26px; border:none;
+  background:linear-gradient(135deg,var(--accent),#FF8868); color:#fff; font-weight:700; font-size:14px;
+  border-radius:13px; cursor:pointer; transition:transform .12s, box-shadow .12s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.hero-search-btn:hover{transform:translateY(-1px); box-shadow:0 8px 18px -4px rgba(255,107,74,.45)}
+
+.search-suggest-dropdown{
+  display:none; position:absolute; top:calc(100% + 8px); left:0; width:320px; max-height:280px; overflow-y:auto;
+  background:#fff; border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow-lg);
+  padding:8px; z-index:80; text-align:left;
+}
+.search-suggest-dropdown.open{display:block}
+.suggest-item{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; cursor:pointer; font-size:13px}
+.suggest-item:hover{background:var(--surface-2)}
+.suggest-item .si-city{font-weight:700; color:var(--ink)}
+.suggest-item .si-country{font-size:11.5px; color:var(--ink-faint)}
+.suggest-empty{padding:14px 10px; font-size:12.5px; color:var(--ink-faint); text-align:center}
+
+.guest-dropdown{
+  display:none; position:absolute; top:calc(100% + 8px); right:0; width:300px;
+  background:#fff; border:1px solid var(--border); border-radius:var(--r-lg); box-shadow:var(--shadow-lg);
+  padding:16px; z-index:80; text-align:left;
+}
+.guest-dropdown.open{display:block}
+.guest-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 0; border-bottom:1px solid var(--border-soft)}
+.guest-row:last-of-type{border-bottom:none}
+.guest-row-label strong{display:block; font-size:13px; color:var(--ink); font-weight:700}
+.guest-row-label span{font-size:10.5px; color:var(--ink-faint)}
+.guest-row-control{display:flex; align-items:center; gap:6px; flex-shrink:0}
+.guest-chip-row{display:flex; gap:4px}
+.guest-chip{
+  width:26px; height:26px; border-radius:7px; border:1.5px solid var(--border); background:var(--surface);
+  font-size:11.5px; font-weight:700; color:var(--ink-soft); cursor:pointer; transition:all .15s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.guest-chip:hover{border-color:var(--brand)}
+.guest-chip.selected{border-color:var(--brand); background:var(--brand); color:#fff}
+.guest-manual-input{
+  width:42px; height:26px; border:1.5px solid var(--border); border-radius:7px; text-align:center;
+  font-size:11.5px; font-weight:700; color:var(--ink); font-family:'Inter',sans-serif;
+}
+.guest-manual-input:focus{outline:none; border-color:var(--brand)}
+.guest-apply-btn{width:100%; margin-top:6px}
+
+.hero-secondary{position:relative; z-index:2; max-width:980px; margin:26px auto 0; padding:0 24px; text-align:center}
+.hero-secondary-link{
+  display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:700; color:var(--brand);
+  background:none; border:none; cursor:pointer; padding:8px 4px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.hero-secondary-link:hover{text-decoration:underline}
+.hero-secondary-note{font-size:11.5px; color:var(--ink-faint); margin-top:6px}
+
+@media(max-width:860px){
+  .search-bar{flex-direction:column; gap:2px}
+  .search-divider{display:none}
+  .hero-search-btn{margin:6px; padding:13px}
+}
+
+/* ══════════════ WIZARD ══════════════ */
+.wizard{flex:1;display:flex;flex-direction:column;background:var(--bg)}
+.wizard-top{
+  height:56px;border-bottom:1px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;
+}
+.wizard-top .brand{font-size:14px}
+.wizard-progress-wrap{flex:1;display:flex;align-items:center;gap:12px}
+.wizard-progress-track{flex:1;height:6px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.wizard-progress-fill{height:100%;background:var(--brand);border-radius:4px;transition:width .3s ease}
+.wizard-step-count{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
+.wizard-exit{font-size:12.5px;color:var(--ink-faint);cursor:pointer;background:none;border:none;white-space:nowrap}
+.wizard-exit:hover{color:var(--ink-soft)}
+
+.wizard-body{
+  flex:1;display:flex;justify-content:center;gap:36px;
+  padding:44px 24px;max-width:1180px;margin:0 auto;width:100%;
+}
+.wizard-main{flex:1;max-width:720px}
+.wizard-side{width:264px;flex-shrink:0}
+
+.wizard-panel{display:none}
+.wizard-panel.active{display:block;animation:wizFade .25s ease}
+@keyframes wizFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.wizard-eyebrow{font-size:12px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.wizard-title{font-size:21px;font-weight:800;color:var(--ink);letter-spacing:-.3px;margin-bottom:6px}
+.wizard-hint{font-size:13px;color:var(--ink-soft);margin-bottom:22px;line-height:1.5}
+
+.field-block{margin-bottom:26px}
+.field-label{font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.field-label .opt{font-size:11px;font-weight:500;color:var(--ink-faint)}
+
+.chip-group{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 15px;border-radius:9px;border:1.5px solid var(--border);
+  background:var(--surface);font-size:13px;font-weight:600;color:var(--ink);
+  cursor:pointer;transition:all .15s;user-select:none;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.chip:hover{border-color:var(--brand);background:var(--brand-light)}
+.chip.selected{border-color:var(--brand);background:var(--brand);color:#fff}
+.chip .sub{font-size:10.5px;opacity:.75;font-weight:500}
+
+.chip-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.chip-card{
+  border:1.5px solid var(--border);background:var(--surface);border-radius:10px;
+  padding:13px 14px;cursor:pointer;transition:all .15s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.chip-card:hover{border-color:var(--brand)}
+.chip-card.selected{border-color:var(--brand);background:var(--brand-light)}
+.chip-card-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.chip-card-sub{font-size:11px;color:var(--ink-soft)}
+
+/* Rank chip (önceliklendirme) */
+.rank-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.rank-chip{
+  position:relative;border:1.5px solid var(--border);background:var(--surface);
+  border-radius:10px;padding:12px 14px 12px 38px;cursor:pointer;transition:all .15s;
+  font-size:13px;font-weight:600;color:var(--ink);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.rank-chip:hover{border-color:var(--brand)}
+.rank-chip.ranked{border-color:var(--accent);background:var(--accent-light)}
+.rank-badge{
+  position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;border-radius:50%;background:var(--border);color:var(--ink-faint);
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.rank-chip.ranked .rank-badge{background:var(--accent);color:#fff}
+
+/* Toggle satırı (evet/hayır gibi ikili sorular) */
+.toggle-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border-soft);
+}
+.toggle-row:last-child{border-bottom:none}
+.toggle-row-label{font-size:13px;font-weight:600;color:var(--ink)}
+.toggle-row-sub{font-size:11.5px;color:var(--ink-soft);margin-top:1px}
+.toggle-switch{display:flex;gap:6px;flex-shrink:0}
+.toggle-opt{
+  padding:7px 14px;border-radius:7px;border:1.5px solid var(--border);
+  background:var(--surface);font-size:12.5px;font-weight:600;color:var(--ink-soft);
+  cursor:pointer;transition:all .15s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.toggle-opt.selected{border-color:var(--brand);background:var(--brand);color:#fff}
+
+.wizard-foot{
+  border-top:1px solid var(--border);background:var(--surface);
+  padding:16px 24px;display:flex;justify-content:center;gap:12px;flex-shrink:0;
+}
+.wizard-foot-inner{max-width:1080px;width:100%;display:flex;justify-content:space-between}
+
+/* Canlı profil paneli */
+.side-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;position:sticky;top:80px}
+.side-card-title{font-size:11.5px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px}
+.side-row{
+  display:flex;align-items:flex-start;gap:10px;padding:9px 0;
+  border-bottom:1px solid var(--border-soft);
+}
+.side-row:last-child{border-bottom:none}
+.side-row-num{
+  width:20px;height:20px;border-radius:50%;background:var(--surface-2);color:var(--ink-faint);
+  font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+}
+.side-row.active .side-row-num{background:var(--brand);color:#fff}
+.side-row.done .side-row-num{background:var(--success-light);color:var(--success)}
+.side-row-body{flex:1;min-width:0}
+.side-row-label{font-size:12px;font-weight:600;color:var(--ink)}
+.side-row-value{font-size:11.5px;color:var(--ink-faint);margin-top:1px;line-height:1.4}
+.side-row.done .side-row-value{color:var(--ink-soft)}
+
+@media(max-width:900px){
+  .wizard-body{flex-direction:column}
+  .wizard-side{width:100%}
+  .side-card{position:static}
+  .chip-grid,.rank-grid{grid-template-columns:1fr}
+}
+
+/* ══════════════ ANALYZING ══════════════ */
+.analyzing{flex:1;display:flex;align-items:center;justify-content:center}
+.analyzing-card{text-align:center;max-width:420px;width:100%;padding:0 24px}
+.analyzing-spinner{
+  width:54px;height:54px;border-radius:50%;margin:0 auto 26px;
+  border:4px solid var(--brand-light);border-top-color:var(--brand);
+  animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.analyzing-title{font-size:18px;font-weight:800;color:var(--ink);margin-bottom:24px}
+.analyzing-list{text-align:left;display:flex;flex-direction:column;gap:12px}
+.analyzing-item{
+  display:flex;align-items:center;gap:11px;font-size:13.5px;color:var(--ink-faint);
+  font-weight:600;transition:color .2s;
+}
+.analyzing-item .chk{
+  width:20px;height:20px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:11px;color:transparent;
+  transition:all .2s;
+}
+.analyzing-item.done{color:var(--ink)}
+.analyzing-item.done .chk{background:var(--success);border-color:var(--success);color:#fff}
+.analyzing-item.current{color:var(--brand)}
+.analyzing-item.current .chk{border-color:var(--brand)}
+
+/* ══════════════ RESULTS ══════════════ */
+.results-page{flex:1;display:flex;flex-direction:column}
+.results-head{
+  padding:20px 24px 16px;border-bottom:1px solid var(--border);background:var(--surface);
+}
+.results-head-inner{max-width:1180px;margin:0 auto;width:100%}
+.results-title{font-size:19px;font-weight:800;color:var(--ink);margin-bottom:3px}
+.results-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:16px}
+.filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-chip{
+  padding:7px 13px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);
+  font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:all .15s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.filter-chip:hover{border-color:var(--brand)}
+.filter-chip.active{border-color:var(--brand);background:var(--brand);color:#fff}
+.filter-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+
+.results-body{flex:1;padding:24px;max-width:1180px;margin:0 auto;width:100%}
+.results-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;
+}
+
+/* Destinasyon kartı */
+.dest-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  overflow:hidden;cursor:pointer;transition:all .18s;position:relative;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.dest-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);border-color:transparent}
+.dest-card-banner{height:108px;position:relative;display:flex;align-items:flex-end;padding:12px 14px}
+.dest-card-code{
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:rgba(255,255,255,.85);
+  letter-spacing:1px;position:absolute;top:12px;left:14px;
+}
+.dest-card-fav{
+  position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;
+  background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;
+  font-size:14px;cursor:pointer;transition:transform .15s;border:none;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.dest-card-fav:hover{transform:scale(1.1)}
+.dest-card-fav.active{color:#FF385C}
+.dest-card-title-wrap{position:relative;z-index:1}
+.dest-card-title{font-size:15px;font-weight:800;color:#fff;line-height:1.15}
+.dest-card-cities{font-size:11px;color:rgba(255,255,255,.85);margin-top:1px}
+
+.dest-card-body{padding:13px 14px 14px}
+.dest-card-score-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.dest-card-score{
+  display:inline-flex;align-items:center;gap:4px;background:var(--success-light);color:var(--success);
+  font-size:12px;font-weight:800;padding:3px 9px;border-radius:6px;
+}
+.dest-card-rank{font-size:11px;color:var(--ink-faint);font-weight:600}
+.dest-card-tagline{font-size:12px;color:var(--ink-soft);line-height:1.45;margin-bottom:11px;min-height:34px}
+.dest-card-stats{display:flex;gap:12px;font-size:11.5px;color:var(--ink-soft);font-weight:600;border-top:1px solid var(--border-soft);padding-top:10px}
+.dest-card-stat{display:flex;align-items:center;gap:4px}
+
+.empty-state{text-align:center;padding:60px 24px;color:var(--ink-faint)}
+.empty-state-icon{font-size:32px;margin-bottom:12px}
+.empty-state-title{font-size:14.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px}
+.empty-state-sub{font-size:12.5px}
+
+/* ══════════════ DETAIL ══════════════ */
+.detail-page{flex:1;display:flex;flex-direction:column}
+.detail-subbar{
+  height:50px;border-bottom:1px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;padding:0 24px;gap:14px;flex-shrink:0;
+}
+.detail-subbar-mid{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.detail-nav-btn{
+  width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.detail-nav-btn:hover{background:var(--surface-2);color:var(--ink)}
+
+.detail-body{flex:1;overflow-y:auto;padding:28px 24px 50px}
+.detail-inner{max-width:880px;margin:0 auto}
+
+.detail-banner{
+  border-radius:var(--r-lg);padding:30px 28px;color:#fff;margin-bottom:20px;position:relative;overflow:hidden;
+}
+.detail-banner-code{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;opacity:.85;margin-bottom:6px}
+.detail-banner-title{font-size:26px;font-weight:800;letter-spacing:-.4px;margin-bottom:4px}
+.detail-banner-cities{font-size:13px;opacity:.85;margin-bottom:14px}
+.detail-banner-score{
+  display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);
+  padding:6px 13px;border-radius:8px;font-size:13px;font-weight:800;backdrop-filter:blur(4px);
+}
+
+.stat-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:22px}
+.stat-box{background:var(--surface);padding:14px 12px}
+.stat-box-label{font-size:10px;color:var(--ink-faint);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
+.stat-box-value{font-size:13px;font-weight:700;color:var(--ink);line-height:1.3}
+
+.detail-section{margin-bottom:22px}
+.detail-section-title{font-size:14px;font-weight:800;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+.match-row{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+.match-label{font-size:12.5px;font-weight:600;color:var(--ink);width:150px;flex-shrink:0}
+.match-track{flex:1;height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.match-fill{height:100%;background:var(--brand);border-radius:4px;transition:width .5s ease}
+.match-pct{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;color:var(--ink-soft);width:38px;text-align:right;flex-shrink:0}
+
+.pcgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pc-col{border-radius:var(--r);padding:15px 16px}
+.pc-col.pro{background:var(--success-light)}
+.pc-col.con{background:var(--danger-light)}
+.pc-col-head{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:9px}
+.pc-col.pro .pc-col-head{color:var(--success)}
+.pc-col.con .pc-col-head{color:var(--danger)}
+.pc-col-item{font-size:12.5px;color:var(--ink);padding:4px 0;line-height:1.4}
+
+.detail-cta-row{display:flex;gap:10px;margin-top:24px}
+
+@media(max-width:680px){
+  .stat-strip{grid-template-columns:repeat(2,1fr)}
+  .pcgrid{grid-template-columns:1fr}
+}
+
+/* ══════════════ FAVORITES ══════════════ */
+.fav-page{flex:1;padding:24px;max-width:1180px;margin:0 auto;width:100%}
+.fav-head{margin-bottom:18px}
+.fav-title{font-size:19px;font-weight:800;color:var(--ink);margin-bottom:3px}
+.fav-sub{font-size:12.5px;color:var(--ink-soft)}
+
+/* ══════════════ COMPARE ══════════════ */
+.compare-page{flex:1;padding:24px;max-width:1180px;margin:0 auto;width:100%}
+.compare-head{margin-bottom:18px}
+.compare-title{font-size:19px;font-weight:800;color:var(--ink);margin-bottom:3px}
+.compare-sub{font-size:12.5px;color:var(--ink-soft)}
+
+.compare-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+.cmp-table{width:100%;border-collapse:collapse;min-width:560px}
+.cmp-table th,.cmp-table td{padding:13px 16px;border-bottom:1px solid var(--border-soft);text-align:left;vertical-align:top}
+.cmp-table th{font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.3px;background:var(--surface-2);white-space:nowrap}
+.cmp-table th:first-child{width:150px}
+.cmp-table td{font-size:13px;color:var(--ink);font-weight:500}
+.cmp-table tr:last-child td{border-bottom:none}
+.cmp-col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:160px}
+.cmp-remove{
+  width:22px;height:22px;border-radius:50%;border:none;background:var(--surface-2);
+  color:var(--ink-faint);cursor:pointer;font-size:12px;flex-shrink:0;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.cmp-remove:hover{background:var(--danger-light);color:var(--danger)}
+.cmp-dest-name{font-weight:800;font-size:13px;color:var(--ink)}
+.cmp-table tbody th{background:transparent;text-transform:none;font-weight:700;color:var(--ink);font-size:12.5px;letter-spacing:0;text-align:left}
+
+/* ══════════════ GERÇEK FORM GİRİŞLERİ ══════════════ */
+.field-row-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:26px}
+.field-row-2 .field-block{margin-bottom:0}
+
+.input-wrap{position:relative}
+.text-input{
+  width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;
+  font-size:14px;font-weight:600;color:var(--ink);background:var(--surface);
+  font-family:'Inter',sans-serif;transition:border-color .15s;
+}
+.text-input:focus{outline:none;border-color:var(--brand)}
+.text-input::placeholder{color:var(--ink-faint);font-weight:500}
+
+.stepper{
+  display:inline-flex;align-items:center;gap:0;border:1.5px solid var(--border);
+  border-radius:10px;overflow:hidden;width:100%;height:46px;
+}
+.stepper-btn{
+  width:44px;height:100%;border:none;background:var(--surface-2);color:var(--ink);
+  font-size:18px;font-weight:700;cursor:pointer;flex-shrink:0;transition:background .15s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.stepper-btn:hover{background:var(--brand-light);color:var(--brand)}
+.stepper-value{flex:1;text-align:center;font-size:15px;font-weight:700;color:var(--ink)}
+
+.budget-input-wrap{position:relative;margin-bottom:10px}
+.budget-prefix{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:14px;font-weight:700;color:var(--ink-soft);pointer-events:none;
+}
+.budget-input{padding-left:30px;font-size:16px}
+.range-slider{
+  width:100%;height:5px;border-radius:3px;background:var(--surface-2);
+  -webkit-appearance:none;appearance:none;outline:none;margin:8px 0 6px;cursor:pointer;
+}
+.range-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--brand);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;
+}
+.range-slider::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;background:var(--brand);border:3px solid #fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;
+}
+.budget-slider-labels{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-faint);font-weight:600}
+
+/* ══════════════ TARİH ARALIĞI SEÇİCİ (DROPDOWN TAKVİM) ══════════════ */
+.datepicker{position:relative}
+.date-input-btn{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;
+  background:var(--surface);cursor:pointer;text-align:left;font-family:'Inter',sans-serif;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.date-input-btn:hover{border-color:var(--brand)}
+.date-icon{font-size:15px}
+.date-input-btn span#dateInputText{flex:1;font-size:13.5px;font-weight:600;color:var(--ink)}
+.date-chevron{color:var(--ink-faint);font-size:11px}
+
+.date-dropdown{
+  display:none;position:absolute;top:calc(100% + 8px);left:0;
+  width:340px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:16px;z-index:50;
+}
+.date-dropdown.open{display:block}
+.date-quick-row{display:flex;gap:6px;margin-bottom:14px}
+.date-quick-chip{
+  flex:1;padding:7px 0;border-radius:7px;border:1.5px solid var(--border);background:var(--surface);
+  font-size:11.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:all .15s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.date-quick-chip:hover,.date-quick-chip.active{border-color:var(--brand);background:var(--brand);color:#fff}
+
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-month-label{font-size:13px;font-weight:700;color:var(--ink)}
+.cal-nav{
+  width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;color:var(--ink-soft);font-size:13px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.cal-nav:hover{background:var(--surface-2)}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:4px}
+.cal-weekdays span{font-size:10px;color:var(--ink-faint);font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;color:var(--ink);border-radius:7px;cursor:pointer;
+  border:none;background:transparent;position:relative;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.cal-day:hover{background:var(--surface-2)}
+.cal-day.muted{color:var(--ink-faint);font-weight:500}
+.cal-day.today{box-shadow:inset 0 0 0 1.5px var(--brand)}
+.cal-day.in-range{background:var(--brand-light);border-radius:0}
+.cal-day.range-start{background:var(--brand);color:#fff;border-radius:7px 0 0 7px}
+.cal-day.range-end{background:var(--brand);color:#fff;border-radius:0 7px 7px 0}
+.cal-day.range-start.range-end{border-radius:7px}
+.cal-day.disabled{color:var(--border);cursor:not-allowed;pointer-events:none}
+.date-dropdown-foot{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-soft)}
+
+/* ══════════════ TOAST BİLDİRİM ══════════════ */
+.toast-stack{position:fixed;bottom:24px;right:24px;z-index:500;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.toast{
+  display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;
+  padding:11px 16px;border-radius:10px;font-size:13px;font-weight:600;
+  box-shadow:var(--shadow-lg);opacity:0;transform:translateY(8px);
+  transition:opacity .25s,transform .25s;max-width:300px;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ══════════════ EN İYİ EŞLEŞME ROZETİ ══════════════ */
+.best-ribbon{
+  position:absolute;top:10px;left:10px;z-index:2;
+  background:var(--accent);color:#fff;font-size:10px;font-weight:700;
+  padding:4px 9px;border-radius:6px;letter-spacing:.2px;
+  box-shadow:0 2px 6px rgba(0,0,0,.18);
+}
+
+/* ══════════════ BREADCRUMB ══════════════ */
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-faint);font-weight:600;margin-bottom:16px}
+.breadcrumb a{color:var(--ink-faint);cursor:pointer}
+.breadcrumb a:hover{color:var(--brand)}
+.breadcrumb .sep{opacity:.5}
+.breadcrumb .current{color:var(--ink)}
+
+/* ══════════════ SKELETON LOADER ══════════════ */
+.skel-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.skel-banner{height:108px;background:linear-gradient(110deg,#EEF0F4 8%,#F6F7FB 18%,#EEF0F4 33%);background-size:200% 100%;animation:skel 1.3s linear infinite}
+.skel-line{height:11px;border-radius:5px;background:linear-gradient(110deg,#EEF0F4 8%,#F6F7FB 18%,#EEF0F4 33%);background-size:200% 100%;animation:skel 1.3s linear infinite;margin:10px 14px}
+@keyframes skel{to{background-position-x:-200%}}
+
+@media(max-width:900px){
+  .field-row-2{grid-template-columns:1fr}
+  .date-dropdown{width:300px}
+}
+
+/* ══════════════ KONAKLAMA ARAMA (STAYS) ══════════════ */
+.stays-page{display:flex;flex:1;max-width:1280px;margin:0 auto;width:100%;gap:0}
+.link-btn{background:none;border:none;color:var(--brand);font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.link-btn:hover{text-decoration:underline}
+
+.stays-sidebar{
+  width:280px;flex-shrink:0;border-right:1px solid var(--border);
+  padding:20px 18px;overflow-y:auto;max-height:calc(100vh - 60px);position:sticky;top:60px;
+}
+.stays-sidebar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.stays-sidebar-title{font-size:15px;font-weight:800;color:var(--ink)}
+
+.filter-group{border-bottom:1px solid var(--border-soft);padding:14px 0}
+.filter-group:first-of-type{padding-top:4px}
+.filter-group-head{
+  display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+  font-size:12.5px;font-weight:700;color:var(--ink);user-select:none;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.filter-group-head .chevron{font-size:10px;color:var(--ink-faint);transition:transform .2s}
+.filter-group.collapsed .chevron{transform:rotate(-90deg)}
+.filter-group-body{margin-top:11px;display:flex;flex-direction:column;gap:9px}
+.filter-group.collapsed .filter-group-body{display:none}
+
+.check-row{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:12.5px;color:var(--ink-soft);font-weight:500}
+.check-row input{display:none}
+.check-box{
+  width:16px;height:16px;border:1.5px solid var(--border);border-radius:4px;flex-shrink:0;
+  position:relative;transition:all .15s;
+}
+.check-box::after{
+  content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .15s;
+}
+.check-row input:checked ~ .check-box{background:var(--brand);border-color:var(--brand)}
+.check-row input:checked ~ .check-box::after{transform:rotate(45deg) scale(1)}
+.check-row input:checked ~ .check-label{color:var(--ink);font-weight:700}
+.check-label{flex:1}
+.check-count{font-size:10.5px;color:var(--ink-faint);font-family:'JetBrains Mono',monospace}
+
+.room-stepper-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.room-stepper-label{font-size:12.5px;color:var(--ink-soft);font-weight:500}
+.mini-stepper{display:inline-flex;align-items:center;border:1.5px solid var(--border);border-radius:8px;overflow:hidden}
+.mini-stepper-btn{
+  width:26px;height:26px;border:none;background:var(--surface-2);color:var(--ink);
+  font-size:14px;font-weight:700;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.mini-stepper-btn:hover{background:var(--brand-light);color:var(--brand)}
+.mini-stepper-val{display:inline-block;min-width:42px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink)}
+
+.stays-main{flex:1;padding:20px 24px 60px;min-width:0}
+.stays-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.hero-search-summary{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--brand-light); color:var(--brand); font-size:12.5px; font-weight:700;
+  padding:10px 14px; border-radius:10px; margin-bottom:14px;
+}
+.hsm-sep{opacity:.5}
+.stays-result-count{font-size:14.5px;font-weight:800;color:var(--ink)}
+.stays-toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+.active-chips{display:flex;gap:6px;flex-wrap:wrap}
+.active-chip{
+  display:inline-flex;align-items:center;gap:6px;background:var(--brand-light);color:var(--brand);
+  font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;
+}
+.active-chip button{background:none;border:none;color:var(--brand);cursor:pointer;font-size:12px;line-height:1;padding:0}
+
+.sort-control{position:relative}
+.sort-btn{
+  display:flex;align-items:center;gap:8px;padding:9px 14px;border:1.5px solid var(--border);
+  border-radius:9px;background:var(--surface);font-size:13px;color:var(--ink-soft);cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.sort-btn:hover{border-color:var(--brand)}
+.sort-btn strong{color:var(--ink);font-weight:700}
+.sort-dropdown{
+  display:none;position:absolute;top:calc(100% + 8px);right:0;width:280px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-lg);padding:8px;z-index:60;
+}
+.sort-dropdown.open{display:block}
+.radio-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--ink);font-weight:500}
+.radio-row:hover{background:var(--surface-2)}
+.radio-row input{display:none}
+.radio-circle{width:16px;height:16px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;position:relative}
+.radio-circle::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--brand);transform:scale(0);transition:transform .15s}
+.radio-row input:checked ~ .radio-circle{border-color:var(--brand)}
+.radio-row input:checked ~ .radio-circle::after{transform:scale(1)}
+.sort-dropdown-foot{padding:8px 10px 4px;border-top:1px solid var(--border-soft);margin-top:4px}
+
+.stays-list{display:flex;flex-direction:column;gap:14px}
+
+.stay-card{
+  display:flex;gap:0;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);overflow:hidden;transition:box-shadow .15s,border-color .15s;
+}
+.stay-card:hover{box-shadow:var(--shadow-lg);border-color:transparent}
+.stay-card-banner{
+  width:170px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;position:relative;gap:4px;
+}
+.stay-card-type-icon{font-size:26px}
+.stay-card-stars{font-size:11px;letter-spacing:1px}
+.stay-card-body{flex:1;padding:16px 18px;display:flex;flex-direction:column;min-width:0}
+.stay-card-top{display:flex;justify-content:space-between;gap:10px}
+.stay-card-name{font-size:14.5px;font-weight:800;color:var(--ink);margin-bottom:2px}
+.stay-card-loc{font-size:12px;color:var(--ink-soft);display:flex;align-items:center;gap:5px}
+.stay-card-type-badge{
+  font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--ink-soft);
+  background:var(--surface-2);padding:2px 7px;border-radius:5px;text-transform:uppercase;flex-shrink:0;
+}
+.stay-card-amenities{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.amenity-pill{font-size:10.5px;color:var(--ink-soft);background:var(--surface-2);padding:3px 8px;border-radius:6px;display:flex;align-items:center;gap:4px}
+.stay-card-rooms{font-size:11px;color:var(--ink-faint);margin-top:8px}
+.stay-card-bottom{
+  margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;
+  padding-top:12px;
+}
+.stay-rating-badge{
+  display:flex;align-items:center;gap:8px;
+}
+.stay-rating-num{
+  background:var(--brand);color:#fff;font-size:13px;font-weight:800;
+  padding:5px 9px;border-radius:7px;min-width:34px;text-align:center;
+}
+.stay-rating-num.tier-ok{background:var(--ink-faint)}
+.stay-rating-num.tier-good{background:#4F8FE0}
+.stay-rating-num.tier-vgood{background:var(--brand)}
+.stay-rating-num.tier-excellent{background:var(--success)}
+.stay-rating-text{font-size:11px;color:var(--ink-soft);font-weight:600}
+.stay-rating-reviews{font-size:10px;color:var(--ink-faint)}
+.stay-card-price-wrap{text-align:right;flex-shrink:0}
+.stay-card-price{font-size:18px;font-weight:800;color:var(--ink)}
+.stay-card-price-sub{font-size:10.5px;color:var(--ink-faint)}
+.long-stay-tag{
+  font-size:9.5px;font-weight:700;color:var(--accent);background:var(--accent-light);
+  padding:2px 7px;border-radius:5px;margin-bottom:4px;display:inline-block;
+}
+
+.stays-loadmore-wrap{display:flex;justify-content:center;margin-top:22px}
+
+@media(max-width:980px){
+  .stays-sidebar{display:none}
+  .stay-card{flex-direction:column}
+  .stay-card-banner{width:100%;height:90px;flex-direction:row}
+}
+
+/* ══════════════ TESİS DETAY MODALI ══════════════ */
+.modal-backdrop{
+  display:none; position:fixed; inset:0; background:rgba(14,22,38,.55); z-index:300;
+  align-items:center; justify-content:center; padding:24px; backdrop-filter:blur(2px);
+}
+.modal-backdrop.open{display:flex}
+.modal-box{
+  background:var(--surface); border-radius:var(--r-xl); max-width:640px; width:100%;
+  max-height:88vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--shadow-lg);
+}
+.modal-nav-bar{
+  display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--border);
+  font-size:12.5px; color:var(--ink-soft); font-weight:600; flex-shrink:0;
+}
+.modal-close{margin-left:auto; width:30px; height:30px; border-radius:7px; border:1px solid var(--border); background:var(--surface); cursor:pointer; color:var(--ink-soft)}
+.modal-close:hover{background:var(--surface-2)}
+.modal-body{overflow-y:auto; padding:0}
+
+.smd-banner{padding:30px 24px; color:#fff; position:relative}
+.smd-type{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1.5px; opacity:.85; margin-bottom:6px}
+.smd-name{font-size:22px; font-weight:800; letter-spacing:-.4px; margin-bottom:4px}
+.smd-loc{font-size:13px; opacity:.85}
+.smd-stars{margin-top:8px; font-size:14px}
+
+.smd-section{padding:18px 24px; border-bottom:1px solid var(--border-soft)}
+.smd-section:last-child{border-bottom:none}
+.smd-section-title{font-size:12.5px; font-weight:800; color:var(--ink); margin-bottom:12px; text-transform:uppercase; letter-spacing:.3px}
+.smd-amenity-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px}
+.smd-amenity{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:6px 0}
+.smd-amenity.on{color:var(--ink)}
+.smd-amenity.off{color:var(--ink-faint); text-decoration:line-through; opacity:.6}
+.smd-rooms-row{display:flex; gap:18px; font-size:13px; color:var(--ink-soft); font-weight:600}
+.smd-price-row{display:flex; align-items:center; justify-content:space-between; padding:18px 24px}
+.smd-price{font-size:24px; font-weight:800; color:var(--ink)}
+.smd-price-sub{font-size:11.5px; color:var(--ink-faint)}
+.smd-rating-block{display:flex; align-items:center; gap:10px}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <div class="modal-backdrop" id="stayModalBackdrop">
+    <div class="modal-box">
+      <div class="modal-nav-bar">
+        <button class="detail-nav-btn" id="stayModalPrev">‹</button>
+        <span id="stayModalPosition">1 / 106</span>
+        <button class="detail-nav-btn" id="stayModalNext">›</button>
+        <button class="modal-close" id="stayModalClose">✕</button>
+      </div>
+      <div class="modal-body" id="stayModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ═══ TOPBAR (yalnızca sonuç/detay/favoriler/karşılaştır ekranlarında görünür) ═══ -->
+  <div class="topbar hidden" id="topbar">
+    <div class="brand"><span class="brand-mark">✈</span>RotaBul</div>
+    <div class="topnav">
+      <button class="topnav-item" id="nav-results" data-view="results">Keşfet <span class="count" id="nav-results-count">0</span></button>
+      <button class="topnav-item" id="nav-stays" data-view="stays">Konaklama <span class="count" id="nav-stays-count">0</span></button>
+      <button class="topnav-item" id="nav-favorites" data-view="favorites">Favoriler <span class="count" id="nav-fav-count">0</span></button>
+      <button class="topnav-item" id="nav-compare" data-view="compare">Karşılaştır <span class="count" id="nav-compare-count">0</span></button>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost btn-sm" id="btn-edit-profile">Profili Düzenle</button>
+    </div>
+  </div>
+
+  <!-- ═══ VIEW: WELCOME ═══ -->
+  <section class="view active" id="view-welcome">
+    <div class="welcome">
+      <div class="hero-band">
+        <div class="hero-shape hero-shape-1"></div>
+        <div class="hero-shape hero-shape-2"></div>
+        <div class="hero-shape hero-shape-3"></div>
+        <div class="hero-lines"></div>
+        <div class="hero-content">
+          <div class="hero-kicker"><span class="dot"></span>Akıllı seyahat asistanı</div>
+          <h1 class="hero-headline">Dünyayı keşfetmenin<br>en akıllı yolu</h1>
+          <p class="hero-subline">Nereye gitmek istediğinizi birlikte bulalım...</p>
+        </div>
+      </div>
+
+      <div class="search-bar-wrap">
+        <div class="search-bar">
+          <div class="search-field" id="searchDestField">
+            <span class="search-field-icon">📍</span>
+            <div class="search-field-content">
+              <label>Nereye?</label>
+              <input type="text" id="searchDestInput" placeholder="Şehir veya ülke yazın" autocomplete="off">
+            </div>
+            <div class="search-suggest-dropdown" id="searchSuggestDropdown"></div>
+          </div>
+
+          <div class="search-divider"></div>
+
+          <div class="search-field" id="heroDateField">
+            <span class="search-field-icon">📅</span>
+            <div class="search-field-content">
+              <label>Giriş — Çıkış</label>
+              <span class="search-field-value muted" id="heroDateText">Tarih seçin</span>
+            </div>
+            <div class="date-dropdown" id="heroDateDropdown" style="left:0">
+              <div class="date-quick-row">
+                <button class="date-quick-chip" type="button" data-days="3">3 gece</button>
+                <button class="date-quick-chip" type="button" data-days="5">5 gece</button>
+                <button class="date-quick-chip" type="button" data-days="7">7 gece</button>
+                <button class="date-quick-chip" type="button" data-days="10">10 gece</button>
+              </div>
+              <div class="cal-header">
+                <button class="cal-nav" type="button" id="heroCalPrev">‹</button>
+                <div class="cal-month-label" id="heroCalMonthLabel">Ekim 2026</div>
+                <button class="cal-nav" type="button" id="heroCalNext">›</button>
+              </div>
+              <div class="cal-weekdays"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
+              <div class="cal-grid" id="heroCalGrid"></div>
+              <div class="date-dropdown-foot">
+                <button class="btn btn-ghost btn-sm" type="button" id="heroDateClear">Temizle</button>
+                <button class="btn btn-primary btn-sm" type="button" id="heroDateApply">Uygula</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="search-divider"></div>
+
+          <div class="search-field" id="guestField">
+            <span class="search-field-icon">👤</span>
+            <div class="search-field-content">
+              <label>Kimler geliyor?</label>
+              <span class="search-field-value" id="guestSummaryText">2 Yetişkin · 1 Oda</span>
+            </div>
+            <div class="guest-dropdown" id="guestDropdown">
+              <div class="guest-row">
+                <div class="guest-row-label"><strong>Yetişkin</strong><span>13 yaş ve üzeri</span></div>
+                <div class="guest-row-control">
+                  <div class="guest-chip-row" data-field="adults">
+                    <button class="guest-chip" type="button" data-val="1">1</button>
+                    <button class="guest-chip selected" type="button" data-val="2">2</button>
+                    <button class="guest-chip" type="button" data-val="3">3</button>
+                    <button class="guest-chip" type="button" data-val="4">4</button>
+                    <button class="guest-chip" type="button" data-val="5">5</button>
+                  </div>
+                  <input type="number" class="guest-manual-input" data-field="adults" min="1" max="20" value="2">
+                </div>
+              </div>
+              <div class="guest-row">
+                <div class="guest-row-label"><strong>Çocuk</strong><span>0-12 yaş</span></div>
+                <div class="guest-row-control">
+                  <div class="guest-chip-row" data-field="children">
+                    <button class="guest-chip selected" type="button" data-val="0">0</button>
+                    <button class="guest-chip" type="button" data-val="1">1</button>
+                    <button class="guest-chip" type="button" data-val="2">2</button>
+                    <button class="guest-chip" type="button" data-val="3">3</button>
+                    <button class="guest-chip" type="button" data-val="4">4</button>
+                  </div>
+                  <input type="number" class="guest-manual-input" data-field="children" min="0" max="10" value="0">
+                </div>
+              </div>
+              <div class="guest-row">
+                <div class="guest-row-label"><strong>Oda</strong><span>Konaklama birimi</span></div>
+                <div class="guest-row-control">
+                  <div class="guest-chip-row" data-field="rooms">
+                    <button class="guest-chip selected" type="button" data-val="1">1</button>
+                    <button class="guest-chip" type="button" data-val="2">2</button>
+                    <button class="guest-chip" type="button" data-val="3">3</button>
+                    <button class="guest-chip" type="button" data-val="4">4</button>
+                    <button class="guest-chip" type="button" data-val="5">5</button>
+                  </div>
+                  <input type="number" class="guest-manual-input" data-field="rooms" min="1" max="10" value="1">
+                </div>
+              </div>
+              <button class="btn btn-primary guest-apply-btn" type="button" id="guestApplyBtn">Uygula</button>
+            </div>
+          </div>
+
+          <button class="hero-search-btn" id="heroSearchBtn">🔍 Ara</button>
+        </div>
+      </div>
+
+      <div class="hero-secondary">
+        <button class="hero-secondary-link" id="btn-start">Detaylı profil oluştur — vize, bütçe ve tercihlerine göre kişiselleştir →</button>
+        <div class="hero-secondary-note">Cevapların yalnızca bu oturumda kullanılır, kayıt gerekmez.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: WIZARD ═══ -->
+  <section class="view" id="view-wizard">
+    <div class="wizard">
+      <div class="wizard-top">
+        <div class="brand"><span class="brand-mark" style="width:22px;height:22px;font-size:11px">✈</span>RotaBul</div>
+        <div class="wizard-progress-wrap">
+          <div class="wizard-progress-track"><div class="wizard-progress-fill" id="wizardProgressFill" style="width:16.6%"></div></div>
+          <div class="wizard-step-count" id="wizardStepCount">Adım 1 / 6</div>
+        </div>
+        <button class="wizard-exit" id="btn-wizard-exit">Vazgeç</button>
+      </div>
+
+      <div class="wizard-body">
+        <div class="wizard-main">
+
+          <!-- STEP 1 — PROFİL -->
+          <div class="wizard-panel active" data-step="1">
+            <div class="wizard-eyebrow">Adım 1 / 6</div>
+            <div class="wizard-title">Seni biraz tanıyalım</div>
+            <p class="wizard-hint">Bu bilgiler, konaklama tipi ve rota yoğunluğu önerilerini şekillendirir.</p>
+
+            <div class="field-row-2">
+              <div class="field-block">
+                <div class="field-label">Yaşın</div>
+                <div class="input-wrap">
+                  <input type="number" class="text-input" id="inputAge" placeholder="örn. 29" min="16" max="100">
+                </div>
+              </div>
+              <div class="field-block">
+                <div class="field-label">Kaç kişi seyahat edeceksiniz?</div>
+                <div class="stepper" id="travelerStepper">
+                  <button class="stepper-btn" type="button" data-dir="-1">−</button>
+                  <span class="stepper-value" id="travelerCountVal">2</span>
+                  <button class="stepper-btn" type="button" data-dir="1">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label">Kimlerle seyahat ediyorsun?</div>
+              <div class="chip-grid" data-field="travelWith">
+                <div class="chip-card" data-value="yalniz"><div class="chip-card-title">🧍 Yalnız</div><div class="chip-card-sub">Solo seyahat</div></div>
+                <div class="chip-card" data-value="partner"><div class="chip-card-title">💑 Partner ile</div><div class="chip-card-sub">Eşli seyahat</div></div>
+                <div class="chip-card" data-value="arkadas"><div class="chip-card-title">👥 Arkadaşlarla</div><div class="chip-card-sub">Grup seyahati</div></div>
+                <div class="chip-card" data-value="aile_cocuklu"><div class="chip-card-title">👨‍👩‍👧 Aile (çocuklu)</div><div class="chip-card-sub">Çocuklarla seyahat</div></div>
+                <div class="chip-card" data-value="aile_cocuksuz"><div class="chip-card-title">👫 Aile (çocuksuz)</div><div class="chip-card-sub">Eşli/akraba seyahati</div></div>
+                <div class="chip-card" data-value="is"><div class="chip-card-title">💼 İş Seyahati</div><div class="chip-card-sub">Konferans, görev</div></div>
+                <div class="chip-card" data-value="buyuk_grup"><div class="chip-card-title">🎉 Büyük Grup</div><div class="chip-card-sub">6+ kişi</div></div>
+                <div class="chip-card" data-value="evcil_hayvanli"><div class="chip-card-title">🐾 Evcil Hayvanlı</div><div class="chip-card-sub">Petle seyahat</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2 — PASAPORT & VİZE -->
+          <div class="wizard-panel" data-step="2">
+            <div class="wizard-eyebrow">Adım 2 / 6</div>
+            <div class="wizard-title">Pasaport ve vize durumun</div>
+            <p class="wizard-hint">Vize gereksinimlerini bu bilgilere göre hesaplıyoruz.</p>
+
+            <div class="field-block">
+              <div class="field-label">Vatandaşlığın / pasaportun</div>
+              <div class="chip-group" data-field="citizenship">
+                <button class="chip" data-value="TR">🇹🇷 Türkiye</button>
+                <button class="chip" data-value="AB">🇪🇺 AB ülkesi</button>
+                <button class="chip" data-value="ABD-KA">🇺🇸 ABD / Kanada</button>
+                <button class="chip" data-value="diger">Diğer</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label" style="margin-bottom:2px">Aktif belgelerin</div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">İkinci pasaport</div><div class="toggle-row-sub">Birden fazla vatandaşlık</div></div>
+                <div class="toggle-switch" data-field="secondPassport">
+                  <button class="toggle-opt" data-value="true">Var</button>
+                  <button class="toggle-opt selected" data-value="false">Yok</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Schengen vizesi</div><div class="toggle-row-sub">Geçerli, kullanılmamış</div></div>
+                <div class="toggle-switch" data-field="schengen">
+                  <button class="toggle-opt" data-value="true">Var</button>
+                  <button class="toggle-opt selected" data-value="false">Yok</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">ABD vizesi</div></div>
+                <div class="toggle-switch" data-field="usVisa">
+                  <button class="toggle-opt" data-value="true">Var</button>
+                  <button class="toggle-opt selected" data-value="false">Yok</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Birleşik Krallık vizesi</div></div>
+                <div class="toggle-switch" data-field="ukVisa">
+                  <button class="toggle-opt" data-value="true">Var</button>
+                  <button class="toggle-opt selected" data-value="false">Yok</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3 — BÜTÇE -->
+          <div class="wizard-panel" data-step="3">
+            <div class="wizard-eyebrow">Adım 3 / 6</div>
+            <div class="wizard-title">Bütçeni belirleyelim</div>
+            <p class="wizard-hint">Toplam ve günlük harcama tercihlerin sıralamayı doğrudan etkiler.</p>
+
+            <div class="field-block">
+              <div class="field-label">Toplam bütçen (uçak dahil, tüm grup)</div>
+              <div class="budget-input-wrap">
+                <span class="budget-prefix">€</span>
+                <input type="number" class="text-input budget-input" id="inputBudget" placeholder="örn. 3000" min="200" step="50">
+              </div>
+              <input type="range" id="budgetSlider" min="300" max="6000" step="50" value="2000" class="range-slider">
+              <div class="budget-slider-labels"><span>€300</span><span id="budgetSliderMax">€6.000+</span></div>
+            </div>
+
+            <div class="field-block">
+              <div class="toggle-row" style="border-bottom:none;padding-top:0">
+                <div><div class="toggle-row-label">Bütçeye uçak bileti dahil mi?</div></div>
+                <div class="toggle-switch" data-field="flightIncluded">
+                  <button class="toggle-opt selected" data-value="true">Dahil</button>
+                  <button class="toggle-opt" data-value="false">Hariç</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label">Konaklama tercihin</div>
+              <div class="chip-group" data-field="stayPref">
+                <button class="chip" data-value="hostel">Hostel</button>
+                <button class="chip" data-value="otel">Standart Otel</button>
+                <button class="chip" data-value="apart">Apart / Daire</button>
+                <button class="chip" data-value="luks">Lüks Otel</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label">Günlük harcama alışkanlığın</div>
+              <div class="chip-group" data-field="dailySpend">
+                <button class="chip" data-value="dusuk">Düşük</button>
+                <button class="chip" data-value="orta">Orta</button>
+                <button class="chip" data-value="premium">Premium</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 4 — TERCİHLER -->
+          <div class="wizard-panel" data-step="4">
+            <div class="wizard-eyebrow">Adım 4 / 6</div>
+            <div class="wizard-title">Neyi önceliklendiriyorsun?</div>
+            <p class="wizard-hint">Önem sırasına göre tıkla — en çok istediğine önce tıkla (en fazla 6 sıralama).</p>
+
+            <div class="field-block">
+              <div class="rank-grid" data-field="interests">
+                <div class="rank-chip" data-value="deniz"><span class="rank-badge"></span>Deniz / Kıyı</div>
+                <div class="rank-chip" data-value="sehir"><span class="rank-badge"></span>Şehir Gezisi</div>
+                <div class="rank-chip" data-value="doga"><span class="rank-badge"></span>Doğa</div>
+                <div class="rank-chip" data-value="tarih"><span class="rank-badge"></span>Tarih & Mimari</div>
+                <div class="rank-chip" data-value="gastronomi"><span class="rank-badge"></span>Gastronomi</div>
+                <div class="rank-chip" data-value="gece"><span class="rank-badge"></span>Gece Hayatı</div>
+                <div class="rank-chip" data-value="alisveris"><span class="rank-badge"></span>Alışveriş</div>
+                <div class="rank-chip" data-value="foto"><span class="rank-badge"></span>Fotoğrafçılık</div>
+                <div class="rank-chip" data-value="teknoloji"><span class="rank-badge"></span>Teknoloji Gezileri</div>
+                <div class="rank-chip" data-value="muze"><span class="rank-badge"></span>Müzeler</div>
+                <div class="rank-chip" data-value="macera"><span class="rank-badge"></span>Macera Aktiviteleri</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 5 — OPERASYONEL -->
+          <div class="wizard-panel" data-step="5">
+            <div class="wizard-eyebrow">Adım 5 / 6</div>
+            <div class="wizard-title">Seyahatin operasyonel detayları</div>
+            <p class="wizard-hint">Süre, mevsim ve ulaşım toleransı rota tipini belirler.</p>
+
+            <div class="field-block">
+              <div class="field-label">Seyahat tarihleriniz</div>
+              <div class="datepicker" id="datePicker">
+                <button class="date-input-btn" type="button" id="dateInputBtn">
+                  <span class="date-icon">📅</span>
+                  <span id="dateInputText">Tarih seçin</span>
+                  <span class="date-chevron">▾</span>
+                </button>
+                <div class="date-dropdown" id="dateDropdown">
+                  <div class="date-quick-row">
+                    <button class="date-quick-chip" type="button" data-days="5">5 gün</button>
+                    <button class="date-quick-chip" type="button" data-days="7">7 gün</button>
+                    <button class="date-quick-chip" type="button" data-days="10">10 gün</button>
+                    <button class="date-quick-chip" type="button" data-days="14">14 gün</button>
+                  </div>
+                  <div class="cal-header">
+                    <button class="cal-nav" type="button" id="calPrev">‹</button>
+                    <div class="cal-month-label" id="calMonthLabel">Ekim 2026</div>
+                    <button class="cal-nav" type="button" id="calNext">›</button>
+                  </div>
+                  <div class="cal-weekdays"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
+                  <div class="cal-grid" id="calGrid"></div>
+                  <div class="date-dropdown-foot">
+                    <button class="btn btn-ghost btn-sm" type="button" id="dateClear">Temizle</button>
+                    <button class="btn btn-primary btn-sm" type="button" id="dateApply">Uygula</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Rota tipi</div></div>
+                <div class="toggle-switch" data-field="routeType">
+                  <button class="toggle-opt" data-value="tek">Tek ülke</button>
+                  <button class="toggle-opt selected" data-value="coklu">Çoklu ülke</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Uzun uçuş (7 sa.+)</div></div>
+                <div class="toggle-switch" data-field="longFlightOk">
+                  <button class="toggle-opt selected" data-value="true">Sorun değil</button>
+                  <button class="toggle-opt" data-value="false">Tercih etmem</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Aktarmalı uçuş</div></div>
+                <div class="toggle-switch" data-field="transferOk">
+                  <button class="toggle-opt selected" data-value="true">Tolerans var</button>
+                  <button class="toggle-opt" data-value="false">Direkt isterim</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Araç kiralama</div></div>
+                <div class="toggle-switch" data-field="rentCar">
+                  <button class="toggle-opt selected" data-value="true">Kiralarım</button>
+                  <button class="toggle-opt" data-value="false">Kiralamam</button>
+                </div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="toggle-row-label">Toplu taşıma</div></div>
+                <div class="toggle-switch" data-field="publicTransport">
+                  <button class="toggle-opt selected" data-value="true">Kullanırım</button>
+                  <button class="toggle-opt" data-value="false">Kullanmam</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 6 — KONFOR & RİSK -->
+          <div class="wizard-panel" data-step="6">
+            <div class="wizard-eyebrow">Adım 6 / 6</div>
+            <div class="wizard-title">Konfor ve risk profilin</div>
+            <p class="wizard-hint">Son adım — bu bilgiler şehir/bölge eşleşmesini hassaslaştırır.</p>
+
+            <div class="field-block">
+              <div class="field-label">Güvenlik hassasiyetin</div>
+              <div class="chip-group" data-field="safety">
+                <button class="chip" data-value="dusuk">Düşük</button>
+                <button class="chip" data-value="orta">Orta</button>
+                <button class="chip" data-value="yuksek">Yüksek</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label">Dil bariyeri toleransın</div>
+              <div class="chip-group" data-field="languageTolerance">
+                <button class="chip" data-value="dusuk">Düşük</button>
+                <button class="chip" data-value="orta">Orta</button>
+                <button class="chip" data-value="yuksek">Yüksek</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label">Şehir tercihin</div>
+              <div class="chip-group" data-field="crowdPref">
+                <button class="chip" data-value="kalabalik">Kalabalık / Canlı</button>
+                <button class="chip" data-value="sakin">Sakin</button>
+                <button class="chip" data-value="farketmez">Fark Etmez</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <div class="field-label">İklim tercihin</div>
+              <div class="chip-group" data-field="climatePref">
+                <button class="chip" data-value="sicak">Sıcak</button>
+                <button class="chip" data-value="iliman">Ilıman</button>
+                <button class="chip" data-value="soguk">Soğuk</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- CANLI PROFİL PANELİ -->
+        <div class="wizard-side">
+          <div class="side-card">
+            <div class="side-card-title">Profilin</div>
+            <div class="side-row active" id="side-row-1">
+              <div class="side-row-num">1</div>
+              <div class="side-row-body"><div class="side-row-label">Profil</div><div class="side-row-value" id="side-val-1">Henüz yanıtlanmadı</div></div>
+            </div>
+            <div class="side-row" id="side-row-2">
+              <div class="side-row-num">2</div>
+              <div class="side-row-body"><div class="side-row-label">Pasaport & Vize</div><div class="side-row-value" id="side-val-2">Henüz yanıtlanmadı</div></div>
+            </div>
+            <div class="side-row" id="side-row-3">
+              <div class="side-row-num">3</div>
+              <div class="side-row-body"><div class="side-row-label">Bütçe</div><div class="side-row-value" id="side-val-3">Henüz yanıtlanmadı</div></div>
+            </div>
+            <div class="side-row" id="side-row-4">
+              <div class="side-row-num">4</div>
+              <div class="side-row-body"><div class="side-row-label">Tercihler</div><div class="side-row-value" id="side-val-4">Henüz yanıtlanmadı</div></div>
+            </div>
+            <div class="side-row" id="side-row-5">
+              <div class="side-row-num">5</div>
+              <div class="side-row-body"><div class="side-row-label">Operasyonel</div><div class="side-row-value" id="side-val-5">Henüz yanıtlanmadı</div></div>
+            </div>
+            <div class="side-row" id="side-row-6">
+              <div class="side-row-num">6</div>
+              <div class="side-row-body"><div class="side-row-label">Konfor & Risk</div><div class="side-row-value" id="side-val-6">Henüz yanıtlanmadı</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-foot">
+        <div class="wizard-foot-inner">
+          <button class="btn btn-ghost" id="btn-wizard-back">← Geri</button>
+          <button class="btn btn-primary" id="btn-wizard-next">İleri →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: ANALYZING ═══ -->
+  <section class="view" id="view-analyzing">
+    <div class="analyzing">
+      <div class="analyzing-card">
+        <div class="analyzing-spinner"></div>
+        <div class="analyzing-title">Profilin analiz ediliyor</div>
+        <div class="analyzing-list" id="analyzingList">
+          <div class="analyzing-item" data-i="0"><span class="chk">✓</span>Bütçe uyumu hesaplanıyor</div>
+          <div class="analyzing-item" data-i="1"><span class="chk">✓</span>Vize gereksinimleri kontrol ediliyor</div>
+          <div class="analyzing-item" data-i="2"><span class="chk">✓</span>İlgi alanı eşleşmesi puanlanıyor</div>
+          <div class="analyzing-item" data-i="3"><span class="chk">✓</span>Mevsim & iklim uygunluğu inceleniyor</div>
+          <div class="analyzing-item" data-i="4"><span class="chk">✓</span>Tüm destinasyonlar karşılaştırılıyor</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: RESULTS ═══ -->
+  <section class="view" id="view-results">
+    <div class="results-page">
+      <div class="results-head">
+        <div class="results-head-inner">
+          <div class="results-title">Senin için bulduklarımız</div>
+          <div class="results-sub" id="resultsSub">Destinasyonlar yükleniyor…</div>
+          <div class="filter-bar" id="filterBar">
+            <button class="filter-chip active" data-sort="match">En Uygun</button>
+            <button class="filter-chip" data-sort="budget">Bütçe</button>
+            <button class="filter-chip" data-sort="visa">Vize Kolaylığı</button>
+            <button class="filter-chip" data-sort="value">Deneyim / Maliyet</button>
+            <div class="filter-sep"></div>
+            <button class="filter-chip" data-sort="gem">🔎 Gizli Gemler</button>
+            <button class="filter-chip" data-sort="premium">💎 Bütçe Dostu Premium</button>
+          </div>
+        </div>
+      </div>
+      <div class="results-body">
+        <div class="results-grid" id="resultsGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: STAYS (Konaklama Arama) ═══ -->
+  <section class="view" id="view-stays">
+    <div class="stays-page">
+
+      <!-- FİLTRE KENAR ÇUBUĞU -->
+      <aside class="stays-sidebar">
+        <div class="stays-sidebar-head">
+          <div class="stays-sidebar-title">Filtrele</div>
+          <button class="link-btn" id="btn-clear-filters">Tümünü Temizle</button>
+        </div>
+
+        <div class="filter-group" data-group="popular">
+          <div class="filter-group-head"><span>Popüler Filtreler</span><span class="chevron">▾</span></div>
+          <div class="filter-group-body">
+            <label class="check-row"><input type="checkbox" data-cat="popular" value="allInclusive"><span class="check-box"></span><span class="check-label">Her Şey Dahil</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="popular" value="star5"><span class="check-box"></span><span class="check-label">5 Yıldız</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="popular" value="nearBeach"><span class="check-box"></span><span class="check-label">Plaja Yakın</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="popular" value="breakfastDinner"><span class="check-box"></span><span class="check-label">Kahvaltı &amp; Akşam Yemeği</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="popular" value="wifi"><span class="check-box"></span><span class="check-label">Wi-Fi</span><span class="check-count"></span></label>
+          </div>
+        </div>
+
+        <div class="filter-group" data-group="facilities">
+          <div class="filter-group-head"><span>Tesisler</span><span class="chevron">▾</span></div>
+          <div class="filter-group-body">
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="otopark"><span class="check-box"></span><span class="check-label">Otopark</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="restoran"><span class="check-box"></span><span class="check-label">Restoran</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="odaServisi"><span class="check-box"></span><span class="check-label">Oda Servisi</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="fitness"><span class="check-box"></span><span class="check-label">Fitness</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="havaalaniServisi"><span class="check-box"></span><span class="check-label">Havaalanı Servisi</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="yuzmeHavuzu"><span class="check-box"></span><span class="check-label">Yüzme Havuzu</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="facilities" value="spa"><span class="check-box"></span><span class="check-label">Spa</span><span class="check-count"></span></label>
+          </div>
+        </div>
+
+        <div class="filter-group" data-group="room">
+          <div class="filter-group-head"><span>Oda Olanakları</span><span class="chevron">▾</span></div>
+          <div class="filter-group-body">
+            <label class="check-row"><input type="checkbox" data-cat="room" value="manzara"><span class="check-box"></span><span class="check-label">Manzara</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="klima"><span class="check-box"></span><span class="check-label">Klima</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="teras"><span class="check-box"></span><span class="check-label">Teras</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="balkon"><span class="check-box"></span><span class="check-label">Balkon</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="ozelBanyo"><span class="check-box"></span><span class="check-label">Özel Banyo</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="jakuzi"><span class="check-box"></span><span class="check-label">Jakuzi</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="sesYalitimi"><span class="check-box"></span><span class="check-label">Ses Yalıtımı</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="calismaMasasi"><span class="check-box"></span><span class="check-label">Çalışma Masası</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="tv"><span class="check-box"></span><span class="check-label">TV</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="room" value="miniBar"><span class="check-box"></span><span class="check-label">Mini Bar</span><span class="check-count"></span></label>
+          </div>
+        </div>
+
+        <div class="filter-group" data-group="type">
+          <div class="filter-group-head"><span>Tesis Tipi</span><span class="chevron">▾</span></div>
+          <div class="filter-group-body">
+            <label class="check-row"><input type="checkbox" data-cat="type" value="ev"><span class="check-box"></span><span class="check-label">Ev</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="villa"><span class="check-box"></span><span class="check-label">Villa</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="otel"><span class="check-box"></span><span class="check-label">Otel</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="tatilKoyu"><span class="check-box"></span><span class="check-label">Tatil Köyü</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="dagEvi"><span class="check-box"></span><span class="check-label">Dağ Evi</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="kirEvi"><span class="check-box"></span><span class="check-label">Kır Evi</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="kampAlani"><span class="check-box"></span><span class="check-label">Kamp Alanı</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="tekneTuru"><span class="check-box"></span><span class="check-label">Tekne Turu</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="pansiyon"><span class="check-box"></span><span class="check-label">Pansiyon</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="type" value="ormanEvi"><span class="check-box"></span><span class="check-label">Orman Evi</span><span class="check-count"></span></label>
+          </div>
+        </div>
+
+        <div class="filter-group" data-group="rooms">
+          <div class="filter-group-head"><span>Odalar ve Yataklar</span><span class="chevron">▾</span></div>
+          <div class="filter-group-body">
+            <div class="room-stepper-row">
+              <span class="room-stepper-label">Yatak Odaları</span>
+              <div class="mini-stepper" data-field="minBedrooms">
+                <button class="mini-stepper-btn" type="button" data-dir="-1">−</button>
+                <span class="mini-stepper-val">Tümü</span>
+                <button class="mini-stepper-btn" type="button" data-dir="1">+</button>
+              </div>
+            </div>
+            <div class="room-stepper-row">
+              <span class="room-stepper-label">Yataklar</span>
+              <div class="mini-stepper" data-field="minBeds">
+                <button class="mini-stepper-btn" type="button" data-dir="-1">−</button>
+                <span class="mini-stepper-val">Tümü</span>
+                <button class="mini-stepper-btn" type="button" data-dir="1">+</button>
+              </div>
+            </div>
+            <div class="room-stepper-row">
+              <span class="room-stepper-label">Banyolar</span>
+              <div class="mini-stepper" data-field="minBathrooms">
+                <button class="mini-stepper-btn" type="button" data-dir="-1">−</button>
+                <span class="mini-stepper-val">Tümü</span>
+                <button class="mini-stepper-btn" type="button" data-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-group" data-group="rating">
+          <div class="filter-group-head"><span>Ortalama Puan</span><span class="chevron">▾</span></div>
+          <div class="filter-group-body">
+            <label class="check-row"><input type="checkbox" data-cat="rating" value="9"><span class="check-box"></span><span class="check-label">Mükemmel (9+)</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="rating" value="8"><span class="check-box"></span><span class="check-label">Çok İyi (8+)</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="rating" value="7"><span class="check-box"></span><span class="check-label">İyi (7+)</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="rating" value="6"><span class="check-box"></span><span class="check-label">Eğlenceli (6+)</span><span class="check-count"></span></label>
+            <label class="check-row"><input type="checkbox" data-cat="rating" value="5"><span class="check-box"></span><span class="check-label">İdare Eder (5+)</span><span class="check-count"></span></label>
+          </div>
+        </div>
+      </aside>
+
+      <!-- SONUÇ ALANI -->
+      <main class="stays-main">
+        <div class="hero-search-summary" id="heroSearchSummary" style="display:none"></div>
+        <div class="stays-toolbar">
+          <div class="stays-result-count" id="staysResultCount">120 tesis bulundu</div>
+          <div class="stays-toolbar-right">
+            <div class="active-chips" id="activeChips"></div>
+            <div class="sort-control" id="sortControl">
+              <button class="sort-btn" id="sortBtn"><span>Sırala: <strong id="sortBtnLabel">Önerilen</strong></span><span class="date-chevron">▾</span></button>
+              <div class="sort-dropdown" id="sortDropdown">
+                <label class="radio-row"><input type="radio" name="sortOpt" value="recommended" checked><span class="radio-circle"></span>Önerilen</label>
+                <label class="radio-row"><input type="radio" name="sortOpt" value="price_asc"><span class="radio-circle"></span>Fiyat (önce en düşük)</label>
+                <label class="radio-row"><input type="radio" name="sortOpt" value="price_desc"><span class="radio-circle"></span>Fiyat (önce en yüksek)</label>
+                <label class="radio-row"><input type="radio" name="sortOpt" value="rating_desc"><span class="radio-circle"></span>En iyi değerlendirmeler</label>
+                <label class="radio-row"><input type="radio" name="sortOpt" value="facility_price"><span class="radio-circle"></span>Tesis puanlaması ve fiyatı</label>
+                <label class="radio-row"><input type="radio" name="sortOpt" value="long_stay"><span class="radio-circle"></span>Uzun konaklama için popüler</label>
+                <div class="sort-dropdown-foot"><button class="link-btn" id="btn-clear-sort">Temizle</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stays-list" id="staysList"></div>
+        <div class="stays-loadmore-wrap" id="staysLoadMoreWrap">
+          <button class="btn btn-ghost" id="btn-load-more">Daha Fazla Göster</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: DETAIL ═══ -->
+  <section class="view" id="view-detail">
+    <div class="detail-page">
+      <div class="detail-subbar">
+        <button class="btn btn-ghost btn-sm" id="btn-detail-back">← Sonuçlara dön</button>
+        <div class="detail-subbar-mid">
+          <button class="detail-nav-btn" id="btn-detail-prev">‹</button>
+          <span id="detailPosition">1 / 10</span>
+          <button class="detail-nav-btn" id="btn-detail-next">›</button>
+        </div>
+        <div style="width:120px"></div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-inner" id="detailInner"><!-- JS ile doldurulur --></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: FAVORITES ═══ -->
+  <section class="view" id="view-favorites">
+    <div class="fav-page">
+      <div class="fav-head">
+        <div class="fav-title">Favorilerin</div>
+        <div class="fav-sub" id="favSub">0 destinasyon kaydedildi</div>
+      </div>
+      <div class="results-grid" id="favGrid"></div>
+    </div>
+  </section>
+
+  <!-- ═══ VIEW: COMPARE ═══ -->
+  <section class="view" id="view-compare">
+    <div class="compare-page">
+      <div class="compare-head">
+        <div class="compare-title">Karşılaştırma</div>
+        <div class="compare-sub" id="compareSub">Detay sayfasından "Karşılaştırmaya ekle" ile en fazla 3 destinasyon ekleyebilirsin</div>
+      </div>
+      <div id="compareContent"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   VERİ MODELİ — 10 destinasyon, sabit gerçekler + etiket ağırlıkları
+   ════════════════════════════════════════════════════════════ */
+const MONTH_NAMES = {6:'Haziran',7:'Temmuz',8:'Ağustos',9:'Eylül',10:'Ekim',11:'Kasım'};
+
+const DESTINATIONS = [
+  { id:'pt', code:'PT', country:'Portekiz', cities:'Lizbon & Porto',
+    tagline:'Atlantik kıyısında gastronomi ve tarih rotası',
+    color:'#E07A3D', colorDark:'#9C4F22',
+    visaType:'schengen', budgetTier:2, climate:'mild', flightHours:4.25,
+    bestMonths:[9,10], totalCostBase:1575, dailyPP:97, stay:'Butik otel · Alfama / Ribeira bölgesi',
+    expCost:4.4, isGem:false, isPremiumValue:false,
+    tags:{deniz:3,sehir:5,doga:2,tarih:4,gastronomi:5,gece:3,alisveris:3,foto:4,teknoloji:2,muze:3,macera:2},
+    pros:['Vizesiz, sıfır bürokrasi (Schengen)','Yürünebilir, kompakt şehir merkezi','Güçlü deniz mahsulleri ve şarap kültürü'],
+    cons:['Ekimde bazı plaj günleri riskli','Turistik bölgelerde yoğunluk olabilir'] },
+
+  { id:'ge', code:'GE', country:'Gürcistan', cities:'Tiflis & Kahetya',
+    tagline:'Kafkasya şarap vadilerinde tarih ve mutfak',
+    color:'#4F8A3D', colorDark:'#2F551F',
+    visaType:'visa-free-tr', budgetTier:1, climate:'mild', flightHours:2.5,
+    bestMonths:[9,10], totalCostBase:935, dailyPP:52, stay:'Butik şarap evi · Sighnaghi / Tiflis',
+    expCost:4.8, isGem:true, isPremiumValue:false,
+    tags:{deniz:1,sehir:4,doga:4,tarih:4,gastronomi:5,gece:2,alisveris:2,foto:5,teknoloji:1,muze:3,macera:3},
+    pros:['Bütçe/deneyim oranı çok yüksek','Vizesiz, kısa direkt uçuş','Şarap bağları fotoğrafçılık için ideal'],
+    cons:['İngilizce yaygınlığı şehir dışında düşük','Kıyı/deniz seçeneği yok'] },
+
+  { id:'it', code:'IT', country:'İtalya', cities:'Bari & Polignano',
+    tagline:'Adriyatik kıyısında saklı İtalyan mutfağı',
+    color:'#3B82C4', colorDark:'#265A87',
+    visaType:'schengen', budgetTier:3, climate:'mild', flightHours:2.17,
+    bestMonths:[9,10], totalCostBase:1800, dailyPP:115, stay:'Trullo butik ev / Polignano kıyı oteli',
+    expCost:4.0, isGem:false, isPremiumValue:false,
+    tags:{deniz:5,sehir:3,doga:3,tarih:4,gastronomi:5,gece:2,alisveris:3,foto:5,teknoloji:1,muze:2,macera:2},
+    pros:['Hem deniz hem tarih bir arada','Roma/Floransa\'dan daha az kalabalık','Zeytinyağı ve deniz ürünleri mutfağı güçlü'],
+    cons:['Schengen\'in en pahalı seçeneklerinden','Şehirler arası ulaşımda araç önerilir'] },
+
+  { id:'gr', code:'GR', country:'Yunanistan', cities:'Atina & Nafplion',
+    tagline:'Antik tarih ve Peloponnese kıyı şeridi',
+    color:'#2BAEDC', colorDark:'#1C7A99',
+    visaType:'schengen', budgetTier:2, climate:'mild', flightHours:1.4,
+    bestMonths:[10], totalCostBase:1650, dailyPP:102, stay:'Plaka bölgesi butik otel + Nafplion konak',
+    expCost:4.1, isGem:false, isPremiumValue:false,
+    tags:{deniz:4,sehir:3,doga:2,tarih:5,gastronomi:4,gece:2,alisveris:2,foto:5,teknoloji:1,muze:5,macera:2},
+    pros:['En kısa uçuş sürelerinden biri','Antik tarih + fotoğrafçılık doğal eşleşme','Ekimde turist yoğunluğu düşük'],
+    cons:['Ada seçenekleri Ekim sonunda sınırlanıyor','Atina merkezde bazı bölgeler kalabalık'] },
+
+  { id:'al', code:'AL', country:'Arnavutluk', cities:'Tiran & Himara',
+    tagline:'Balkan Rivierası\'nda keşfedilmemiş kıyı',
+    color:'#8DBF3B', colorDark:'#5C7E1F',
+    visaType:'visa-free-tr', budgetTier:1, climate:'mild', flightHours:1.83,
+    bestMonths:[9], totalCostBase:865, dailyPP:47, stay:'Kıyı butik otel · Himara / Dhërmi',
+    expCost:4.6, isGem:true, isPremiumValue:false,
+    tags:{deniz:5,sehir:2,doga:4,tarih:2,gastronomi:3,gece:2,alisveris:1,foto:4,teknoloji:1,muze:1,macera:3},
+    pros:['Avrupa\'nın en düşük fiyatlı kıyı şeridi','Vizesiz, kısa uçuş','Kalabalık olmayan koylar'],
+    cons:['Turistik altyapı sınırlı bölgelerde var','Ekim sonunda deniz suyu serinliyor'] },
+
+  { id:'ma', code:'MA', country:'Fas', cities:'Marakeş & Şavin',
+    tagline:'Kuzey Afrika\'da renk, baharat ve tarih',
+    color:'#9C4A2E', colorDark:'#6E2F1A',
+    visaType:'visa-free-tr', budgetTier:1, climate:'hot', flightHours:5.5,
+    bestMonths:[10], totalCostBase:1175, dailyPP:65, stay:'Riad (geleneksel avlulu konak)',
+    expCost:4.3, isGem:false, isPremiumValue:true,
+    tags:{deniz:1,sehir:4,doga:3,tarih:4,gastronomi:5,gece:1,alisveris:5,foto:5,teknoloji:1,muze:3,macera:4},
+    pros:['Görsel çeşitlilik tek rotada (çarşı/çöl/mavi şehir)','Derin ve baharatlı mutfak kültürü','Vizesiz ve nispeten ucuz'],
+    cons:['Uçuş süresi diğerlerinden uzun','Çarşı pazarlık kültürü yorucu gelebilir'] },
+
+  { id:'hr', code:'HR', country:'Hırvatistan', cities:'Split & Dubrovnik',
+    tagline:'Adriyatik\'in surlu şehirleri',
+    color:'#34508C', colorDark:'#1F3057',
+    visaType:'schengen', budgetTier:3, climate:'mild', flightHours:2.58,
+    bestMonths:[9,10], totalCostBase:1715, dailyPP:107, stay:'Surlar içi butik otel · Split Eski Şehir',
+    expCost:3.9, isGem:false, isPremiumValue:false,
+    tags:{deniz:5,sehir:3,doga:3,tarih:5,gastronomi:3,gece:2,alisveris:2,foto:5,teknoloji:1,muze:2,macera:2},
+    pros:['2023\'ten beri Schengen, ek kontrol yok','Roma + ortaçağ dokusu bir arada','Ekimde sezon sonu sakinliği'],
+    cons:['Genelde aktarmalı uçuş gerekiyor','Dubrovnik yaz aylarında pahalı'] },
+
+  { id:'jo', code:'JO', country:'Ürdün', cities:'Amman & Petra',
+    tagline:'Kayaya oyulmuş antik şehir',
+    color:'#C99A3B', colorDark:'#8A6F1F',
+    visaType:'voa', budgetTier:2, climate:'hot', flightHours:2.75,
+    bestMonths:[10], totalCostBase:1375, dailyPP:80, stay:'Amman butik otel + Wadi Musa konaklama',
+    expCost:4.0, isGem:false, isPremiumValue:false,
+    tags:{deniz:1,sehir:2,doga:3,tarih:5,gastronomi:3,gece:1,alisveris:1,foto:5,teknoloji:1,muze:3,macera:4},
+    pros:['Petra dünyanın en özgün miraslarından','Turist bölgelerinde güvenlik altyapısı güçlü','Lut Gölü ile deneyim çeşitliliği'],
+    cons:['Petra girişi bütçeye ek yük getiriyor','Şehirler arası mesafe fazla'] },
+
+  { id:'mx', code:'MX', country:'Meksika', cities:'Mexico City & Oaxaca',
+    tagline:'Schengen vizenizin açtığı kıta atlayan rota',
+    color:'#E0594F', colorDark:'#9C342F',
+    visaType:'schengen-exempt', budgetTier:3, climate:'mild', flightHours:14.5,
+    bestMonths:[10,11], totalCostBase:2300, dailyPP:85, stay:'Roma Norte (CDMX) + Oaxaca butik otel',
+    expCost:3.6, isGem:false, isPremiumValue:false,
+    tags:{deniz:2,sehir:4,doga:3,tarih:4,gastronomi:5,gece:3,alisveris:3,foto:4,teknoloji:2,muze:4,macera:3},
+    pros:['Schengen ile ek vize işlemi yok','Dünya çapında tanınan gastronomi sahnesi','10 günlük profilde "büyük rota" deneyimi'],
+    cons:['Uçuş bütçenin büyük kısmını alıyor','10 günün önemli kısmı uçuşa gidebilir'] },
+
+  { id:'vn', code:'VN', country:'Vietnam', cities:'Hanoi & Hoi An',
+    tagline:'Uzak ama maliyeti en düşük "premium" deneyim',
+    color:'#2F9E9E', colorDark:'#1F6E6E',
+    visaType:'evisa', budgetTier:1, climate:'hot', flightHours:10.67,
+    bestMonths:[10], totalCostBase:1475, dailyPP:47, stay:'Hoi An nehir kenarı butik resort',
+    expCost:4.7, isGem:false, isPremiumValue:true,
+    tags:{deniz:3,sehir:3,doga:4,tarih:3,gastronomi:5,gece:2,alisveris:2,foto:5,teknoloji:1,muze:2,macera:3},
+    pros:['Bu bütçeyle erişilebilecek en lüks konfor','Dünya çapında ödüllü sokak mutfağı','Hoi An fenerleri fotoğrafçılık için ikonik'],
+    cons:['Uçuş 10 günün önemli kısmını yiyor','Aktarma süresi uzun olabiliyor'] }
+];
+
+/* ════════════════════════════════════════════════════════════
+   KONAKLAMA / TESİS VERİ ÜRETİM MOTORU (100+ kayıt)
+   Sabit tohumlu (seeded) pseudo-random — her yüklemede aynı sonuç.
+   ════════════════════════════════════════════════════════════ */
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = mulberry32(20260625);
+function rPick(arr){ return arr[Math.floor(rnd()*arr.length)]; }
+function rInt(min,max){ return Math.floor(rnd()*(max-min+1))+min; }
+function rBool(prob){ return rnd() < prob; }
+
+const COASTAL_DEST = {pt:true, ge:false, it:true, gr:true, al:true, ma:false, hr:true, jo:false, mx:true, vn:true};
+
+const PTYPE_DEFS = {
+  ev:        { label:'Ev',         icon:'🏠', priceMin:45,  priceMax:140, longStay:true,  names:['{C} Şehir Evi','Modern Daire {C}','{C} Stüdyo Ev','Sakin Sokak Evi {C}','{C} Loft Daire'] },
+  villa:     { label:'Villa',      icon:'🏡', priceMin:95,  priceMax:300, longStay:true,  names:['Villa {C} Bahçe','{C} Deniz Villası','Villa Mavi {C}','{C} Korunaklı Villa','Villa Zeytin {C}'] },
+  otel:      { label:'Otel',       icon:'🏨', priceMin:40,  priceMax:320, longStay:false, names:['{C} Grand Otel','Otel {C} Central','{C} Plaza Otel','{C} Boutique Otel','Otel Liman {C}'] },
+  tatilKoyu: { label:'Tatil Köyü', icon:'🏖️', priceMin:80,  priceMax:260, longStay:false, names:['{C} Tatil Köyü','Resort {C} Bay','{C} Sahil Tatil Köyü','Mavi Koy Tatil Köyü {C}'] },
+  dagEvi:    { label:'Dağ Evi',    icon:'⛰️', priceMin:55,  priceMax:170, longStay:true,  names:['{C} Dağ Evi','Zirve Kulübesi {C}','{C} Yayla Evi','Dağ Manzaralı Ev {C}'] },
+  kirEvi:    { label:'Kır Evi',    icon:'🌾', priceMin:50,  priceMax:150, longStay:true,  names:['{C} Kır Evi','Bahçeli Çiftlik Evi {C}','{C} Köy Evi','Huzur Çiftliği {C}'] },
+  kampAlani: { label:'Kamp Alanı', icon:'⛺',  priceMin:18,  priceMax:55,  longStay:false, names:['{C} Kamp Alanı','Doğa Kampı {C}','{C} Glamping Alanı','Orman Kampı {C}'] },
+  tekneTuru: { label:'Tekne Turu', icon:'⛵',  priceMin:70,  priceMax:230, longStay:false, names:['{C} Yat Turu','Gulet {C}','{C} Tekne Konaklaması','Mavi Yolculuk {C}'] },
+  pansiyon:  { label:'Pansiyon',   icon:'🛏️', priceMin:30,  priceMax:90,  longStay:true,  names:['{C} Aile Pansiyonu','Pansiyon Güneş {C}','{C} Misafir Evi','Sıcak Yuva Pansiyon {C}'] },
+  ormanEvi:  { label:'Orman Evi',  icon:'🌲', priceMin:48,  priceMax:160, longStay:true,  names:['{C} Orman Evi','Ağaç Ev {C}','{C} Doğa Kulübesi','Fısıltı Orman Evi {C}'] }
+};
+const PTYPE_KEYS = Object.keys(PTYPE_DEFS);
+
+const LOCATIONS = DESTINATIONS.flatMap(d=>{
+  const cities = d.cities.split(' & ').map(s=>s.trim());
+  return cities.map(city=>({ city, country:d.country, destId:d.id, coastal:COASTAL_DEST[d.id] }));
+});
+
+function generateProperties(){
+  const list = [];
+  let idx = 0;
+  PTYPE_KEYS.forEach(typeKey=>{
+    const def = PTYPE_DEFS[typeKey];
+    const countForType = 10 + Math.floor(rnd()*3); // her tipten 10-12 kayıt → 100-120 toplam
+    for(let i=0;i<countForType;i++){
+      const loc = LOCATIONS[idx % LOCATIONS.length];
+      const nameTpl = def.names[idx % def.names.length];
+      const name = nameTpl.replace('{C}', loc.city);
+      const isHotelLike = (typeKey==='otel' || typeKey==='tatilKoyu');
+      const starRating = isHotelLike ? rPick([2,3,3,4,4,4,5,5]) : 0;
+      const guestRating = Math.round((5.6 + rnd()*4.1)*10)/10; // 5.6 - 9.7
+      const price = rInt(def.priceMin, def.priceMax);
+      const nearBeachProb = loc.coastal ? (typeKey==='kampAlani'?0.35:0.62) : 0.05;
+      const nearBeach = (typeKey==='dagEvi'||typeKey==='ormanEvi') ? false : rBool(nearBeachProb);
+      const allInclusive = typeKey==='tatilKoyu' ? rBool(0.55) : (typeKey==='otel' ? rBool(0.18) : false);
+      let mealPlan;
+      if(allInclusive) mealPlan='herSeyDahil';
+      else mealPlan = rPick(['sadeceOda','sadeceOda','odaKahvalti','odaKahvalti','yarimPansiyon','tamPansiyon']);
+      const breakfastDinner = ['yarimPansiyon','tamPansiyon','herSeyDahil'].includes(mealPlan);
+      const wifi = rBool(typeKey==='kampAlani'||typeKey==='ormanEvi' ? 0.5 : 0.9);
+
+      const facilities = {
+        otopark: rBool(typeKey==='tekneTuru'?0.1:0.6),
+        restoran: rBool(isHotelLike?0.75:(typeKey==='tekneTuru'?0.5:0.2)),
+        odaServisi: rBool(isHotelLike?0.5:0.05),
+        fitness: rBool(isHotelLike?0.45:(typeKey==='villa'?0.15:0.04)),
+        havaalaniServisi: rBool(isHotelLike||typeKey==='villa'?0.3:0.08),
+        yuzmeHavuzu: rBool(typeKey==='villa'?0.55:(isHotelLike?0.5:(typeKey==='tatilKoyu'?0.7:0.08))),
+        spa: rBool(isHotelLike?0.32:(typeKey==='villa'?0.18:0.03))
+      };
+      const premiumBias = (starRating>=4 || price > (def.priceMin+def.priceMax)/2) ? 0.15 : 0;
+      const roomAmenities = {
+        manzara: rBool(nearBeach?0.7:0.4),
+        klima: rBool(0.78),
+        teras: rBool(['villa','ev','kirEvi','dagEvi','ormanEvi','pansiyon'].includes(typeKey)?0.7:0.25),
+        balkon: rBool(isHotelLike?0.55:0.35),
+        ozelBanyo: rBool(typeKey==='kampAlani'?0.45:0.93),
+        jakuzi: rBool(0.12+premiumBias),
+        sesYalitimi: rBool(0.22+premiumBias),
+        calismaMasasi: rBool(0.4),
+        tv: rBool(typeKey==='kampAlani'?0.25:0.86),
+        miniBar: rBool(isHotelLike?0.4+premiumBias:0.15)
+      };
+
+      let bedrooms, beds, bathrooms;
+      if(isHotelLike || typeKey==='pansiyon'){ bedrooms=1; beds=rInt(1,2); bathrooms=1; }
+      else if(typeKey==='kampAlani'){ bedrooms=rInt(0,1); beds=rInt(1,2); bathrooms=rPick([0,1]); }
+      else if(typeKey==='tekneTuru'){ bedrooms=rInt(1,4); beds=bedrooms+rInt(0,1); bathrooms=rInt(1,2); }
+      else { bedrooms=rInt(1,5); beds=bedrooms+rInt(0,2); bathrooms=Math.max(1,Math.round(bedrooms*0.7)); }
+
+      const reviewCount = rInt(18, 860);
+
+      list.push({
+        id:'stay_'+idx,
+        name, type:typeKey, typeLabel:def.label, icon:def.icon,
+        city:loc.city, country:loc.country, destId:loc.destId,
+        color: (DESTINATIONS.find(d=>d.id===loc.destId)||{}).color || '#2954E0',
+        colorDark: (DESTINATIONS.find(d=>d.id===loc.destId)||{}).colorDark || '#1D3FB0',
+        starRating, guestRating, reviewCount, price,
+        nearBeach, allInclusive, mealPlan, breakfastDinner, wifi,
+        facilities, roomAmenities, bedrooms, beds, bathrooms,
+        longStayPopular: def.longStay
+      });
+      idx++;
+    }
+  });
+  return list;
+}
+const PROPERTIES = generateProperties();
+
+/* ════════════════════════════════════════════════════════════
+   UYGULAMA DURUMU (STATE)
+   ════════════════════════════════════════════════════════════ */
+const state = {
+  step:1,
+  answers:{
+    age:null, travelerCount:2, travelWith:null,
+    citizenship:null, secondPassport:false, schengen:false, usVisa:false, ukVisa:false,
+    budgetTotal:null, flightIncluded:true, stayPref:null, dailySpend:null,
+    interests:[],
+    days:null, month:null, startDate:null, endDate:null,
+    routeType:'coklu', longFlightOk:true, transferOk:true, rentCar:true, publicTransport:true,
+    safety:null, languageTolerance:null, crowdPref:null, climatePref:null
+  },
+  results:[], favorites:new Set(), compareList:[], currentDetailId:null, sortMode:'match'
+};
+
+const stayState = {
+  popular:new Set(), facilities:new Set(), room:new Set(), type:new Set(), rating:new Set(),
+  minBedrooms:0, minBeds:0, minBathrooms:0,
+  sort:'recommended', visibleCount:20, heroLocation:null, currentList:[]
+};
+const heroSearch = {
+  destinationText:null, startDate:null, endDate:null, nights:null,
+  adults:2, children:0, rooms:1
+};
+const RATING_TIER_LABELS = {9:'Mükemmel (9+)',8:'Çok İyi (8+)',7:'İyi (7+)',6:'Eğlenceli (6+)',5:'İdare Eder (5+)'};
+const FILTER_LABELS = {
+  allInclusive:'Her Şey Dahil', star5:'5 Yıldız', nearBeach:'Plaja Yakın', breakfastDinner:'Kahvaltı & Akşam Yemeği', wifi:'Wi-Fi',
+  otopark:'Otopark', restoran:'Restoran', odaServisi:'Oda Servisi', fitness:'Fitness', havaalaniServisi:'Havaalanı Servisi', yuzmeHavuzu:'Yüzme Havuzu', spa:'Spa',
+  manzara:'Manzara', klima:'Klima', teras:'Teras', balkon:'Balkon', ozelBanyo:'Özel Banyo', jakuzi:'Jakuzi', sesYalitimi:'Ses Yalıtımı', calismaMasasi:'Çalışma Masası', tv:'TV', miniBar:'Mini Bar',
+  ev:'Ev', villa:'Villa', otel:'Otel', tatilKoyu:'Tatil Köyü', dagEvi:'Dağ Evi', kirEvi:'Kır Evi', kampAlani:'Kamp Alanı', tekneTuru:'Tekne Turu', pansiyon:'Pansiyon', ormanEvi:'Orman Evi'
+};
+
+/* ════════════════════════════════════════════════════════════
+   YARDIMCI FONKSİYONLAR
+   ════════════════════════════════════════════════════════════ */
+function formatHours(h){
+  const hh = Math.floor(h);
+  const mm = Math.round((h-hh)*60);
+  return mm>0 ? `${hh} sa ${mm} dk` : `${hh} sa`;
+}
+function travelerCount(){
+  const n = parseInt(state.answers.travelerCount,10);
+  return (n && n>0) ? n : 2;
+}
+function nightsFactor(){
+  const days = parseInt(state.answers.days||'10',10);
+  return days/6;
+}
+function estimateCost(d){
+  const total = d.totalCostBase * (travelerCount()/2) * nightsFactor();
+  return Math.round(total/10)*10;
+}
+function visaLabel(d, ans){
+  if(d.visaType==='visa-free-tr') return ans.citizenship==='TR' ? 'Vizesiz giriş (TR)' : 'Vatandaşlığa göre değişir';
+  if(d.visaType==='schengen') return (ans.schengen===true || ans.citizenship==='AB') ? 'Mevcut Schengen ile giriş' : 'Schengen vizesi gerekir';
+  if(d.visaType==='schengen-exempt') return ans.schengen===true ? 'Schengen ile muaf' : 'Vize gerekebilir';
+  if(d.visaType==='evisa') return 'E-vize (online)';
+  if(d.visaType==='voa') return 'Varışta vize / e-vize';
+  return 'Kontrol edilmeli';
+}
+
+/* ════════════════════════════════════════════════════════════
+   PUANLAMA MOTORU
+   ════════════════════════════════════════════════════════════ */
+function scoreDestination(d, ans){
+  // İlgi alanı eşleşmesi
+  const ranked = ans.interests || [];
+  let interestScore = 2.5;
+  if(ranked.length){
+    let num=0, den=0;
+    ranked.forEach((tag,i)=>{
+      const w = ranked.length - i;
+      num += w * (d.tags[tag]||0);
+      den += w * 5;
+    });
+    interestScore = den>0 ? (num/den)*5 : 2.5;
+  }
+
+  // Bütçe uyumu — kullanıcının girdiği gerçek € tutarı / bu destinasyonun tahmini toplam maliyeti
+  const estCost = estimateCost(d);
+  const userBudget = (ans.budgetTotal && ans.budgetTotal>0) ? ans.budgetTotal : 2200;
+  const ratio = userBudget / estCost;
+  let budgetScore;
+  if(ratio>=1.3) budgetScore=5;
+  else if(ratio>=1.0) budgetScore = 4 + (ratio-1.0)/0.3;
+  else if(ratio>=0.8) budgetScore = 2 + (ratio-0.8)/0.2*2;
+  else budgetScore = Math.max(0, ratio/0.8*2);
+  budgetScore = Math.max(0, Math.min(5,budgetScore));
+
+  // Vize kolaylığı
+  let visaScore;
+  if(d.visaType==='visa-free-tr') visaScore = ans.citizenship==='TR' ? 5 : 2;
+  else if(d.visaType==='schengen') visaScore = (ans.schengen===true || ans.citizenship==='AB') ? 5 : 2;
+  else if(d.visaType==='schengen-exempt') visaScore = ans.schengen===true ? 5 : 2.5;
+  else if(d.visaType==='evisa') visaScore = 4;
+  else if(d.visaType==='voa') visaScore = 3.5;
+  else visaScore = 3;
+
+  // İklim & sezon
+  const climateMap = {sicak:'hot', iliman:'mild', soguk:'cold'};
+  const userClimate = climateMap[ans.climatePref] || 'mild';
+  let climateScore;
+  if(userClimate===d.climate) climateScore=5;
+  else if(userClimate==='mild' || d.climate==='mild') climateScore=3.5;
+  else climateScore=1.5;
+  const monthNum = parseInt(ans.month||'10',10);
+  if(d.bestMonths.includes(monthNum)) climateScore = Math.min(5, climateScore+0.6);
+
+  // Uçuş toleransı
+  let flightScore;
+  if(ans.longFlightOk===true) flightScore=5;
+  else if(d.flightHours<=3) flightScore=5;
+  else if(d.flightHours<=6) flightScore=3.5;
+  else if(d.flightHours<=9) flightScore=2;
+  else flightScore=0.8;
+
+  const total5 = interestScore*0.35 + budgetScore*0.30 + visaScore*0.20 + climateScore*0.10 + flightScore*0.05;
+  const stamp10 = Math.round(total5*2*10)/10;
+  return {interestScore,budgetScore,visaScore,climateScore,flightScore,total5,stamp10};
+}
+
+function computeResults(){
+  state.results = DESTINATIONS
+    .map(d=>Object.assign({}, d, {scores:scoreDestination(d, state.answers)}))
+    .sort((a,b)=>b.scores.stamp10-a.scores.stamp10)
+    .map((d,i)=>Object.assign(d,{rank:i+1}));
+}
+
+/* ════════════════════════════════════════════════════════════
+   GÖRÜNÜM YÖNLENDİRİCİ
+   ════════════════════════════════════════════════════════════ */
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  const topbar = document.getElementById('topbar');
+  if(['results','stays','detail','favorites','compare'].includes(name)){
+    topbar.classList.remove('hidden');
+    document.querySelectorAll('.topnav-item').forEach(t=>t.classList.toggle('active', t.dataset.view===name));
+  } else {
+    topbar.classList.add('hidden');
+  }
+  window.scrollTo(0,0);
+}
+
+/* ════════════════════════════════════════════════════════════
+   WIZARD MANTIĞI
+   ════════════════════════════════════════════════════════════ */
+function bindOptionGroups(){
+  document.querySelectorAll('.chip-group').forEach(group=>{
+    const field = group.dataset.field;
+    group.querySelectorAll('.chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        group.querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+        chip.classList.add('selected');
+        state.answers[field] = chip.dataset.value;
+        updateSidePanel();
+      });
+    });
+  });
+  document.querySelectorAll('.chip-grid[data-field]').forEach(group=>{
+    const field = group.dataset.field;
+    const isMulti = group.dataset.multi === 'true';
+    if(isMulti && !Array.isArray(state.answers[field])) state.answers[field] = [];
+    group.querySelectorAll('.chip-card').forEach(card=>{
+      card.addEventListener('click', ()=>{
+        if(isMulti){
+          const arr = state.answers[field];
+          const v = card.dataset.value;
+          const idx = arr.indexOf(v);
+          if(idx>=0){ arr.splice(idx,1); card.classList.remove('selected'); }
+          else { arr.push(v); card.classList.add('selected'); }
+        } else {
+          group.querySelectorAll('.chip-card').forEach(c=>c.classList.remove('selected'));
+          card.classList.add('selected');
+          state.answers[field] = card.dataset.value;
+        }
+        updateSidePanel();
+      });
+    });
+  });
+  document.querySelectorAll('.toggle-switch').forEach(group=>{
+    const field = group.dataset.field;
+    group.querySelectorAll('.toggle-opt').forEach(opt=>{
+      opt.addEventListener('click', ()=>{
+        group.querySelectorAll('.toggle-opt').forEach(o=>o.classList.remove('selected'));
+        opt.classList.add('selected');
+        const v = opt.dataset.value;
+        state.answers[field] = v==='true' ? true : (v==='false' ? false : v);
+        updateSidePanel();
+      });
+    });
+  });
+  document.querySelectorAll('.rank-grid').forEach(group=>{
+    const field = group.dataset.field;
+    group.querySelectorAll('.rank-chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        const val = chip.dataset.value;
+        const arr = state.answers[field];
+        const idx = arr.indexOf(val);
+        if(idx>=0) arr.splice(idx,1);
+        else { if(arr.length>=6) return; arr.push(val); }
+        renderRanks(group, arr);
+        updateSidePanel();
+      });
+    });
+  });
+}
+function renderRanks(group, arr){
+  group.querySelectorAll('.rank-chip').forEach(chip=>{
+    const idx = arr.indexOf(chip.dataset.value);
+    const badge = chip.querySelector('.rank-badge');
+    if(idx>=0){ chip.classList.add('ranked'); badge.textContent = idx+1; }
+    else { chip.classList.remove('ranked'); badge.textContent=''; }
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   GERÇEK GİRİŞ ALANLARI: YAŞ, KİŞİ SAYISI, BÜTÇE
+   ════════════════════════════════════════════════════════════ */
+function bindRealInputs(){
+  const ageInput = document.getElementById('inputAge');
+  ageInput.addEventListener('input', ()=>{
+    state.answers.age = ageInput.value ? parseInt(ageInput.value,10) : null;
+    updateSidePanel();
+  });
+
+  const stepperEl = document.getElementById('travelerStepper');
+  stepperEl.querySelectorAll('.stepper-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const dir = parseInt(btn.dataset.dir,10);
+      let v = state.answers.travelerCount + dir;
+      v = Math.max(1, Math.min(12, v));
+      state.answers.travelerCount = v;
+      document.getElementById('travelerCountVal').textContent = v;
+      updateSidePanel();
+    });
+  });
+
+  const budgetInput = document.getElementById('inputBudget');
+  const budgetSlider = document.getElementById('budgetSlider');
+  budgetInput.addEventListener('input', ()=>{
+    const v = budgetInput.value ? parseInt(budgetInput.value,10) : null;
+    state.answers.budgetTotal = v;
+    if(v) budgetSlider.value = Math.max(300, Math.min(6000, v));
+    updateSidePanel();
+  });
+  budgetSlider.addEventListener('input', ()=>{
+    const v = parseInt(budgetSlider.value,10);
+    budgetInput.value = v;
+    state.answers.budgetTotal = v;
+    document.getElementById('budgetSliderMax').textContent = v>=6000 ? '€6.000+' : '€6.000+';
+    updateSidePanel();
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   TARİH ARALIĞI SEÇİCİ (YENİDEN KULLANILABİLİR FABRİKA)
+   ════════════════════════════════════════════════════════════ */
+const FULL_MONTH_NAMES = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+function createDatePicker(opts){
+  const cal = { viewYear:null, viewMonth:null, start:null, end:null };
+  const today = new Date();
+  const def = new Date(today.getFullYear(), today.getMonth()+2, 1);
+  cal.viewYear = def.getFullYear();
+  cal.viewMonth = def.getMonth();
+
+  const dropdown = opts.dropdownEl;
+  const grid = document.getElementById(opts.gridId);
+  const monthLabel = document.getElementById(opts.monthLabelId);
+
+  function sameDay(a,b){ return a && b && a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+
+  function render(){
+    monthLabel.textContent = `${FULL_MONTH_NAMES[cal.viewMonth]} ${cal.viewYear}`;
+    const firstOfMonth = new Date(cal.viewYear, cal.viewMonth, 1);
+    let startOffset = firstOfMonth.getDay()-1; if(startOffset<0) startOffset=6;
+    const daysInMonth = new Date(cal.viewYear, cal.viewMonth+1, 0).getDate();
+    const todayMid = new Date(); todayMid.setHours(0,0,0,0);
+
+    let html='';
+    for(let i=0;i<startOffset;i++) html += `<div class="cal-day muted"></div>`;
+    for(let d=1; d<=daysInMonth; d++){
+      const dateObj = new Date(cal.viewYear, cal.viewMonth, d);
+      const isToday = sameDay(dateObj, todayMid);
+      const isPast = dateObj < todayMid;
+      const isStart = sameDay(dateObj, cal.start);
+      const isEnd = sameDay(dateObj, cal.end);
+      const inRange = cal.start && cal.end && dateObj>cal.start && dateObj<cal.end;
+      let cls = 'cal-day';
+      if(isPast) cls += ' disabled';
+      if(isToday) cls += ' today';
+      if(inRange) cls += ' in-range';
+      if(isStart) cls += ' range-start';
+      if(isEnd) cls += ' range-end';
+      html += `<button type="button" class="${cls}" data-date="${dateObj.toISOString()}">${d}</button>`;
+    }
+    grid.innerHTML = html;
+
+    grid.querySelectorAll('.cal-day:not(.disabled):not(.muted)').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        const clicked = new Date(el.dataset.date);
+        dropdown.querySelectorAll('.date-quick-chip').forEach(c=>c.classList.remove('active'));
+        if(!cal.start || (cal.start && cal.end)){ cal.start = clicked; cal.end = null; }
+        else if(clicked < cal.start){ cal.start = clicked; }
+        else { cal.end = clicked; }
+        render();
+      });
+    });
+  }
+
+  function apply(){
+    if(!cal.start) return;
+    const hasEnd = !!cal.end;
+    const end = cal.end || cal.start;
+    const nights = Math.max(1, Math.round((end-cal.start)/86400000));
+    if(opts.onApply) opts.onApply({ start:cal.start, end, nights, hasEnd });
+  }
+
+  document.getElementById(opts.prevId).addEventListener('click', ()=>{
+    cal.viewMonth--; if(cal.viewMonth<0){ cal.viewMonth=11; cal.viewYear--; } render();
+  });
+  document.getElementById(opts.nextId).addEventListener('click', ()=>{
+    cal.viewMonth++; if(cal.viewMonth>11){ cal.viewMonth=0; cal.viewYear++; } render();
+  });
+  dropdown.querySelectorAll('.date-quick-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      dropdown.querySelectorAll('.date-quick-chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      const n = parseInt(chip.dataset.days,10);
+      const base = new Date(cal.viewYear, cal.viewMonth, 10);
+      cal.start = base;
+      cal.end = new Date(base.getTime() + (n-1)*86400000);
+      render();
+    });
+  });
+  document.getElementById(opts.clearId).addEventListener('click', ()=>{
+    cal.start=null; cal.end=null;
+    dropdown.querySelectorAll('.date-quick-chip').forEach(c=>c.classList.remove('active'));
+    render();
+    if(opts.onClear) opts.onClear();
+  });
+  document.getElementById(opts.applyId).addEventListener('click', ()=>{ apply(); dropdown.classList.remove('open'); });
+
+  dropdown.addEventListener('click', e=> e.stopPropagation());
+  opts.triggerEl.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    dropdown.classList.toggle('open');
+    render();
+  });
+  document.addEventListener('click', (e)=>{
+    if(!opts.triggerEl.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('open');
+  });
+
+  render();
+  return { getRange:()=>({start:cal.start, end:cal.end}) };
+}
+
+function initDatePickers(){
+  createDatePicker({
+    triggerEl: document.getElementById('dateInputBtn'),
+    dropdownEl: document.getElementById('dateDropdown'),
+    monthLabelId:'calMonthLabel', gridId:'calGrid', prevId:'calPrev', nextId:'calNext',
+    clearId:'dateClear', applyId:'dateApply',
+    onApply: ({start,end,nights,hasEnd})=>{
+      state.answers.startDate = start; state.answers.endDate = end;
+      state.answers.days = String(nights); state.answers.month = String(start.getMonth()+1);
+      const fmt=(d)=>`${d.getDate()} ${FULL_MONTH_NAMES[d.getMonth()].slice(0,3)}`;
+      document.getElementById('dateInputText').textContent = hasEnd
+        ? `${fmt(start)} — ${fmt(end)} · ${nights} gece` : `${fmt(start)} (bitiş seçilmedi)`;
+      updateSidePanel();
+    }
+  });
+
+  createDatePicker({
+    triggerEl: document.getElementById('heroDateField'),
+    dropdownEl: document.getElementById('heroDateDropdown'),
+    monthLabelId:'heroCalMonthLabel', gridId:'heroCalGrid', prevId:'heroCalPrev', nextId:'heroCalNext',
+    clearId:'heroDateClear', applyId:'heroDateApply',
+    onApply: ({start,end,nights,hasEnd})=>{
+      heroSearch.startDate = start; heroSearch.endDate = end; heroSearch.nights = nights;
+      const fmt=(d)=>`${d.getDate()} ${FULL_MONTH_NAMES[d.getMonth()].slice(0,3)}`;
+      const txt = document.getElementById('heroDateText');
+      txt.textContent = hasEnd ? `${fmt(start)} — ${fmt(end)} · ${nights} gece` : `${fmt(start)}`;
+      txt.classList.remove('muted');
+    },
+    onClear: ()=>{
+      heroSearch.startDate=null; heroSearch.endDate=null; heroSearch.nights=null;
+      const txt = document.getElementById('heroDateText');
+      txt.textContent = 'Tarih seçin'; txt.classList.add('muted');
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   HERO ARAMA ÇUBUĞU: KONUM OTOMATİK TAMAMLAMA
+   ════════════════════════════════════════════════════════════ */
+function initDestAutocomplete(){
+  const input = document.getElementById('searchDestInput');
+  const dropdown = document.getElementById('searchSuggestDropdown');
+  const field = document.getElementById('searchDestField');
+
+  function renderSuggestions(query){
+    const q = query.trim().toLowerCase();
+    let matches = LOCATIONS;
+    if(q){
+      matches = LOCATIONS.filter(l => l.city.toLowerCase().includes(q) || l.country.toLowerCase().includes(q));
+    }
+    matches = matches.slice(0,8);
+    if(!matches.length){
+      dropdown.innerHTML = `<div class="suggest-empty">Eşleşme yok — yine de yazdığınızla aratabilirsiniz</div>`;
+    } else {
+      dropdown.innerHTML = matches.map(l=>`<div class="suggest-item" data-city="${l.city}" data-country="${l.country}"><span>📍</span><div><div class="si-city">${l.city}</div><div class="si-country">${l.country}</div></div></div>`).join('');
+      dropdown.querySelectorAll('.suggest-item').forEach(item=>{
+        item.addEventListener('click', ()=>{
+          input.value = `${item.dataset.city}, ${item.dataset.country}`;
+          heroSearch.destinationText = item.dataset.city;
+          dropdown.classList.remove('open');
+        });
+      });
+    }
+    dropdown.classList.add('open');
+  }
+
+  input.addEventListener('focus', ()=> renderSuggestions(input.value));
+  input.addEventListener('input', ()=>{
+    heroSearch.destinationText = input.value.trim() || null;
+    renderSuggestions(input.value);
+  });
+  dropdown.addEventListener('click', e=> e.stopPropagation());
+  document.addEventListener('click', (e)=>{
+    if(!field.contains(e.target)) dropdown.classList.remove('open');
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   HERO ARAMA ÇUBUĞU: MİSAFİR SAYACI (Yetişkin/Çocuk/Oda)
+   ════════════════════════════════════════════════════════════ */
+function initGuestPicker(){
+  const field = document.getElementById('guestField');
+  const dropdown = document.getElementById('guestDropdown');
+  const summary = document.getElementById('guestSummaryText');
+
+  function updateSummary(){
+    const childPart = heroSearch.children>0 ? ` · ${heroSearch.children} Çocuk` : '';
+    summary.textContent = `${heroSearch.adults} Yetişkin${childPart} · ${heroSearch.rooms} Oda`;
+  }
+
+  function syncFieldUI(field_){
+    const row = dropdown.querySelector(`[data-field="${field_}"]`).closest('.guest-row');
+    const val = heroSearch[field_];
+    row.querySelectorAll('.guest-chip').forEach(chip=>{
+      chip.classList.toggle('selected', parseInt(chip.dataset.val,10)===val);
+    });
+    row.querySelector('.guest-manual-input').value = val;
+  }
+
+  ['adults','children','rooms'].forEach(f=>{
+    const row = dropdown.querySelector(`.guest-chip-row[data-field="${f}"]`).closest('.guest-row');
+    row.querySelectorAll('.guest-chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        heroSearch[f] = parseInt(chip.dataset.val,10);
+        syncFieldUI(f); updateSummary();
+      });
+    });
+    const manualInput = row.querySelector('.guest-manual-input');
+    manualInput.addEventListener('input', ()=>{
+      const min = f==='adults' ? 1 : (f==='rooms' ? 1 : 0);
+      let v = parseInt(manualInput.value,10);
+      if(isNaN(v) || v<min) v = min;
+      heroSearch[f] = v;
+      syncFieldUI(f); updateSummary();
+    });
+  });
+
+  field.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    dropdown.classList.toggle('open');
+  });
+  dropdown.addEventListener('click', e=> e.stopPropagation());
+  document.getElementById('guestApplyBtn').addEventListener('click', ()=> dropdown.classList.remove('open'));
+  document.addEventListener('click', (e)=>{
+    if(!field.contains(e.target)) dropdown.classList.remove('open');
+  });
+
+  updateSummary();
+}
+
+/* ════════════════════════════════════════════════════════════
+   HERO ARAMA ÇUBUĞU: "ARA" BUTONU → KONAKLAMA EKRANINA YÖNLENDİR
+   ════════════════════════════════════════════════════════════ */
+function initHeroSearchButton(){
+  document.getElementById('heroSearchBtn').addEventListener('click', ()=>{
+    if(heroSearch.destinationText){
+      const q = heroSearch.destinationText.toLowerCase();
+      const found = LOCATIONS.some(l => l.city.toLowerCase().includes(q) || l.country.toLowerCase().includes(q));
+      stayState.heroLocation = heroSearch.destinationText;
+      if(!found) showToast(`"${heroSearch.destinationText}" için tam eşleşme yok, tüm sonuçlar gösteriliyor`, '🔎');
+    } else {
+      stayState.heroLocation = null;
+    }
+    stayState.visibleCount = 20;
+    showView('stays');
+    renderStaysList();
+    renderHeroSearchSummary();
+  });
+}
+
+function renderHeroSearchSummary(){
+  const wrap = document.getElementById('heroSearchSummary');
+  if(!wrap) return;
+  if(!stayState.heroLocation && !heroSearch.startDate){ wrap.style.display='none'; return; }
+  const fmt=(d)=> d ? `${d.getDate()} ${FULL_MONTH_NAMES[d.getMonth()].slice(0,3)}` : '';
+  const parts = [];
+  if(stayState.heroLocation) parts.push('📍 '+stayState.heroLocation);
+  if(heroSearch.startDate) parts.push('📅 '+fmt(heroSearch.startDate)+(heroSearch.endDate&&heroSearch.endDate!==heroSearch.startDate?' — '+fmt(heroSearch.endDate):''));
+  parts.push('👤 '+heroSearch.adults+' Yetişkin'+(heroSearch.children>0?' · '+heroSearch.children+' Çocuk':''));
+  wrap.innerHTML = parts.map(p=>`<span>${p}</span>`).join('<span class="hsm-sep">·</span>') + ` <button id="btn-clear-hero-search" class="link-btn" style="margin-left:8px">Aramayı Temizle</button>`;
+  wrap.style.display='flex';
+  document.getElementById('btn-clear-hero-search').addEventListener('click', ()=>{
+    stayState.heroLocation = null;
+    wrap.style.display='none';
+    renderStaysList();
+  });
+}
+
+const INTEREST_NAMES = {deniz:'Deniz',sehir:'Şehir',doga:'Doğa',tarih:'Tarih',gastronomi:'Gastronomi',gece:'Gece Hayatı',alisveris:'Alışveriş',foto:'Fotoğrafçılık',teknoloji:'Teknoloji',muze:'Müzeler',macera:'Macera'};
+
+function setVal(n,text){ const el=document.getElementById('side-val-'+n); if(el) el.textContent=text; }
+
+function updateSidePanel(){
+  const a = state.answers;
+  const L = {
+    travelWith:{yalniz:'Yalnız',partner:'Partner ile',arkadas:'Arkadaşlarla',aile_cocuklu:'Aile (çocuklu)',aile_cocuksuz:'Aile (çocuksuz)',is:'İş Seyahati',buyuk_grup:'Büyük Grup',evcil_hayvanli:'Evcil Hayvanlı'},
+    citizenship:{TR:'🇹🇷 Türkiye',AB:'🇪🇺 AB ülkesi','ABD-KA':'🇺🇸 ABD/Kanada',diger:'Diğer'},
+    stayPref:{hostel:'Hostel',otel:'Standart Otel',apart:'Apart',luks:'Lüks Otel'},
+    routeType:{tek:'Tek ülke',coklu:'Çoklu ülke'},
+    crowdPref:{kalabalik:'Kalabalık tercih',sakin:'Sakin tercih',farketmez:'Fark etmez'},
+    climatePref:{sicak:'Sıcak iklim',iliman:'Ilıman iklim',soguk:'Soğuk iklim'}
+  };
+
+  const s1=[];
+  if(a.age) s1.push(a.age+' yaşında');
+  s1.push((a.travelerCount||2)+' kişi');
+  if(a.travelWith) s1.push(L.travelWith[a.travelWith]);
+  setVal(1, s1.length? s1.join(' · ') : 'Henüz yanıtlanmadı');
+
+  const s2=[]; if(a.citizenship) s2.push(L.citizenship[a.citizenship]);
+  const vb=[]; if(a.schengen) vb.push('Schengen'); if(a.usVisa) vb.push('ABD'); if(a.ukVisa) vb.push('UK');
+  if(vb.length) s2.push(vb.join('/')+' vizesi var');
+  setVal(2, s2.length? s2.join(' · ') : 'Henüz yanıtlanmadı');
+
+  const s3=[]; if(a.budgetTotal) s3.push('€'+a.budgetTotal.toLocaleString('tr-TR')); if(a.stayPref) s3.push(L.stayPref[a.stayPref]);
+  setVal(3, s3.length? s3.join(' · ') : 'Henüz yanıtlanmadı');
+
+  const s4 = a.interests.slice(0,3).map(t=>INTEREST_NAMES[t]);
+  setVal(4, s4.length? s4.join(' → ')+(a.interests.length>3?' …':'') : 'Henüz yanıtlanmadı');
+
+  const s5=[];
+  if(a.startDate) s5.push(a.days+' gece · '+FULL_MONTH_NAMES[parseInt(a.month,10)-1]);
+  if(a.routeType) s5.push(L.routeType[a.routeType]);
+  setVal(5, s5.length? s5.join(' · ') : 'Henüz yanıtlanmadı');
+
+  const s6=[]; if(a.climatePref) s6.push(L.climatePref[a.climatePref]); if(a.crowdPref) s6.push(L.crowdPref[a.crowdPref]);
+  setVal(6, s6.length? s6.join(' · ') : 'Henüz yanıtlanmadı');
+}
+
+function goToStep(n){
+  state.step = n;
+  document.querySelectorAll('.wizard-panel').forEach(p=>p.classList.toggle('active', parseInt(p.dataset.step,10)===n));
+  document.getElementById('wizardStepCount').textContent = `Adım ${n} / 6`;
+  document.getElementById('wizardProgressFill').style.width = (n/6*100)+'%';
+  document.querySelectorAll('.side-row').forEach(r=>{
+    const rn = parseInt(r.id.split('-')[2],10);
+    r.classList.toggle('active', rn===n);
+  });
+  document.getElementById('btn-wizard-back').style.visibility = n===1 ? 'hidden':'visible';
+  document.getElementById('btn-wizard-next').textContent = n===6 ? 'Analizi Tamamla →' : 'İleri →';
+  window.scrollTo(0,0);
+}
+function markStepDone(n){
+  const row = document.getElementById('side-row-'+n);
+  if(row) row.classList.add('done');
+}
+
+/* ════════════════════════════════════════════════════════════
+   ANALİZ EKRANI (animasyonlu)
+   ════════════════════════════════════════════════════════════ */
+function startAnalysis(){
+  showView('analyzing');
+  const items = Array.from(document.querySelectorAll('#analyzingList .analyzing-item'));
+  items.forEach(it=>it.classList.remove('done','current'));
+  let i=0;
+  function step(){
+    if(i>0){ items[i-1].classList.remove('current'); items[i-1].classList.add('done'); }
+    if(i<items.length){ items[i].classList.add('current'); i++; setTimeout(step,420); }
+    else {
+      setTimeout(()=>{
+        computeResults();
+        document.getElementById('nav-results-count').textContent = state.results.length;
+        applySort('match');
+        showView('results');
+      }, 350);
+    }
+  }
+  step();
+}
+
+/* ════════════════════════════════════════════════════════════
+   SONUÇ KARTI ŞABLONU + IZGARA RENDER
+   ════════════════════════════════════════════════════════════ */
+function cardHTML(d){
+  const fav = state.favorites.has(d.id);
+  return `<div class="dest-card" data-id="${d.id}">
+    <div class="dest-card-banner" style="background:linear-gradient(135deg, ${d.color}, ${d.colorDark})">
+      ${d.rank===1 ? '<div class="best-ribbon">★ En İyi Eşleşme</div>' : ''}
+      <div class="dest-card-code">${d.code} · ${d.country.toUpperCase()}</div>
+      <button class="dest-card-fav ${fav?'active':''}" data-fav="${d.id}">${fav?'❤️':'🤍'}</button>
+      <div class="dest-card-title-wrap">
+        <div class="dest-card-title">${d.cities}</div>
+        <div class="dest-card-cities">${d.country}</div>
+      </div>
+    </div>
+    <div class="dest-card-body">
+      <div class="dest-card-score-row">
+        <span class="dest-card-score">★ ${d.scores.stamp10.toFixed(1)}</span>
+        <span class="dest-card-rank">#${d.rank} eşleşme</span>
+      </div>
+      <div class="dest-card-tagline">${d.tagline}</div>
+      <div class="dest-card-stats">
+        <span class="dest-card-stat">✈ ${formatHours(d.flightHours)}</span>
+        <span class="dest-card-stat">€${d.dailyPP}/gün</span>
+      </div>
+    </div>
+  </div>`;
+}
+function renderGridList(containerId, list){
+  const el = document.getElementById(containerId);
+  if(!list.length){
+    el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-state-icon">🧭</div>
+      <div class="empty-state-title">Sonuç bulunamadı</div>
+      <div class="empty-state-sub">Filtreyi değiştirmeyi dene.</div>
+    </div>`;
+    return;
+  }
+  el.innerHTML = list.map(cardHTML).join('');
+}
+function sortLabel(mode){
+  return ({match:'uyum skoruna göre sıralandı',budget:'bütçeye göre sıralandı',visa:'vize kolaylığına göre sıralandı',value:'deneyim/maliyet oranına göre sıralandı',gem:'gizli gemler',premium:'bütçe dostu premium seçimler'})[mode] || '';
+}
+function applySort(mode){
+  state.sortMode = mode;
+  let list = state.results.slice();
+  if(mode==='budget') list.sort((a,b)=> b.scores.budgetScore-a.scores.budgetScore || estimateCost(a)-estimateCost(b));
+  else if(mode==='visa') list.sort((a,b)=> b.scores.visaScore-a.scores.visaScore);
+  else if(mode==='value') list.sort((a,b)=> b.expCost-a.expCost);
+  else if(mode==='gem') list = list.filter(d=>d.isGem);
+  else if(mode==='premium') list = list.filter(d=>d.isPremiumValue);
+  else list.sort((a,b)=> b.scores.stamp10-a.scores.stamp10);
+  renderGridList('resultsGrid', list);
+  document.getElementById('resultsSub').textContent = `${list.length} destinasyon · ${sortLabel(mode)}`;
+  document.querySelectorAll('#filterBar .filter-chip').forEach(c=>c.classList.toggle('active', c.dataset.sort===mode));
+}
+
+function bindGridDelegation(containerId){
+  const el = document.getElementById(containerId);
+  el.addEventListener('click', e=>{
+    const favBtn = e.target.closest('[data-fav]');
+    if(favBtn){ e.stopPropagation(); toggleFavorite(favBtn.dataset.fav); return; }
+    const card = e.target.closest('.dest-card');
+    if(card) openDetail(card.dataset.id);
+  });
+}
+
+function showToast(msg, icon){
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${icon||'✓'}</span><span>${msg}</span>`;
+  stack.appendChild(el);
+  requestAnimationFrame(()=> el.classList.add('show'));
+  setTimeout(()=>{
+    el.classList.remove('show');
+    setTimeout(()=> el.remove(), 250);
+  }, 2200);
+}
+
+function toggleFavorite(id){
+  const wasFav = state.favorites.has(id);
+  if(wasFav) state.favorites.delete(id); else state.favorites.add(id);
+  document.getElementById('nav-fav-count').textContent = state.favorites.size;
+  const d = state.results.find(x=>x.id===id);
+  if(d) showToast(wasFav ? `${d.country} favorilerden çıkarıldı` : `${d.country} favorilere eklendi`, wasFav?'🤍':'❤️');
+  if(document.getElementById('view-results').classList.contains('active')) applySort(state.sortMode);
+  if(document.getElementById('view-favorites').classList.contains('active')) renderFavorites();
+  if(document.getElementById('view-detail').classList.contains('active')) renderDetail();
+}
+
+function renderFavorites(){
+  const list = state.results.filter(d=>state.favorites.has(d.id));
+  document.getElementById('favSub').textContent = list.length ? `${list.length} destinasyon kaydedildi` : '0 destinasyon kaydedildi';
+  if(!list.length){
+    document.getElementById('favGrid').innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-state-icon">🤍</div>
+      <div class="empty-state-title">Henüz favori eklemedin</div>
+      <div class="empty-state-sub">Bir destinasyon kartındaki kalbe tıkla.</div>
+    </div>`;
+  } else {
+    document.getElementById('favGrid').innerHTML = list.map(cardHTML).join('');
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   DETAY SAYFASI
+   ════════════════════════════════════════════════════════════ */
+function currentDetailIndexInResults(){ return state.results.findIndex(d=>d.id===state.currentDetailId); }
+function matchRow(label, score0to5){
+  const pct = Math.round(score0to5/5*100);
+  return `<div class="match-row">
+    <div class="match-label">${label}</div>
+    <div class="match-track"><div class="match-fill" style="width:${pct}%"></div></div>
+    <div class="match-pct">${pct}%</div>
+  </div>`;
+}
+function openDetail(id){ state.currentDetailId = id; renderDetail(); showView('detail'); }
+
+function renderDetail(){
+  const d = state.results.find(x=>x.id===state.currentDetailId);
+  if(!d) return;
+  const idx = currentDetailIndexInResults();
+  document.getElementById('detailPosition').textContent = `${idx+1} / ${state.results.length}`;
+  const a = state.answers, s = d.scores;
+  const isFav = state.favorites.has(d.id);
+  const inCompare = state.compareList.includes(d.id);
+  const compareFull = state.compareList.length>=3 && !inCompare;
+
+  document.getElementById('detailInner').innerHTML = `
+    <div class="detail-banner" style="background:linear-gradient(135deg, ${d.color}, ${d.colorDark})">
+      <div class="detail-banner-code">${d.code} · ${d.country.toUpperCase()}</div>
+      <div class="detail-banner-title">${d.cities}</div>
+      <div class="detail-banner-cities">${d.tagline}</div>
+      <div class="detail-banner-score">★ ${s.stamp10.toFixed(1)} Uyum Skoru · #${d.rank} sıralama</div>
+    </div>
+    <div class="stat-strip">
+      <div class="stat-box"><div class="stat-box-label">Uçuş</div><div class="stat-box-value">${formatHours(d.flightHours)}</div></div>
+      <div class="stat-box"><div class="stat-box-label">Vize</div><div class="stat-box-value">${visaLabel(d,a)}</div></div>
+      <div class="stat-box"><div class="stat-box-label">En uygun sezon</div><div class="stat-box-value">${d.bestMonths.map(m=>MONTH_NAMES[m]).join(' – ')}</div></div>
+      <div class="stat-box"><div class="stat-box-label">Günlük / kişi</div><div class="stat-box-value">€${d.dailyPP}</div></div>
+      <div class="stat-box"><div class="stat-box-label">Tahmini toplam</div><div class="stat-box-value">€${estimateCost(d).toLocaleString('tr-TR')}</div></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">🎯 Sana neden uygun</div>
+      ${matchRow('Bütçe uyumu', s.budgetScore)}
+      ${matchRow('Vize kolaylığı', s.visaScore)}
+      ${matchRow('İlgi alanı eşleşmesi', s.interestScore)}
+      ${matchRow('İklim & sezon uyumu', s.climateScore)}
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Artılar & Eksiler</div>
+      <div class="pcgrid">
+        <div class="pc-col pro"><div class="pc-col-head">Avantajlar</div>${d.pros.map(p=>`<div class="pc-col-item">→ ${p}</div>`).join('')}</div>
+        <div class="pc-col con"><div class="pc-col-head">Dezavantajlar</div>${d.cons.map(p=>`<div class="pc-col-item">→ ${p}</div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Konaklama önerisi</div>
+      <div style="font-size:13px;color:var(--ink-soft)">${d.stay}</div>
+    </div>
+    <div class="detail-cta-row">
+      <button class="btn ${isFav?'btn-primary':'btn-ghost'}" id="btn-detail-fav">${isFav?'❤️ Favorilerde':'🤍 Favorilere ekle'}</button>
+      <button class="btn btn-ghost" id="btn-detail-compare" ${compareFull?'disabled':''}>${inCompare?'✓ Karşılaştırmada':(compareFull?'Karşılaştırma dolu (3/3)':'+ Karşılaştırmaya ekle')}</button>
+    </div>`;
+
+  document.getElementById('btn-detail-fav').addEventListener('click', ()=>{ toggleFavorite(d.id); renderDetail(); });
+  document.getElementById('btn-detail-compare').addEventListener('click', ()=>{ toggleCompare(d.id); renderDetail(); });
+}
+
+/* ════════════════════════════════════════════════════════════
+   KARŞILAŞTIRMA
+   ════════════════════════════════════════════════════════════ */
+function toggleCompare(id){
+  const idx = state.compareList.indexOf(id);
+  const d = state.results.find(x=>x.id===id);
+  if(idx>=0){ state.compareList.splice(idx,1); if(d) showToast(`${d.country} karşılaştırmadan çıkarıldı`,'⚖️'); }
+  else {
+    if(state.compareList.length>=3){ showToast('En fazla 3 destinasyon karşılaştırabilirsin','⚠️'); return; }
+    state.compareList.push(id);
+    if(d) showToast(`${d.country} karşılaştırmaya eklendi`,'⚖️');
+  }
+  document.getElementById('nav-compare-count').textContent = state.compareList.length;
+}
+function renderCompare(){
+  const list = state.compareList.map(id=>state.results.find(d=>d.id===id)).filter(Boolean);
+  document.getElementById('compareSub').textContent = list.length ? `${list.length} destinasyon karşılaştırılıyor` : 'Detay sayfasından "Karşılaştırmaya ekle" ile en fazla 3 destinasyon ekleyebilirsin';
+  const el = document.getElementById('compareContent');
+  if(list.length<2){
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">⚖️</div>
+      <div class="empty-state-title">Karşılaştırmak için en az 2 destinasyon ekle</div>
+      <div class="empty-state-sub">Detay sayfasındaki "Karşılaştırmaya ekle" butonunu kullan.</div>
+    </div>`;
+    return;
+  }
+  const rows = [
+    {label:'Uyum Skoru', get:d=>`★ ${d.scores.stamp10.toFixed(1)}`},
+    {label:'Tahmini Toplam', get:d=>`€${estimateCost(d).toLocaleString('tr-TR')}`},
+    {label:'Günlük / Kişi', get:d=>`€${d.dailyPP}`},
+    {label:'Uçuş Süresi', get:d=>formatHours(d.flightHours)},
+    {label:'Vize', get:d=>visaLabel(d,state.answers)},
+    {label:'En Uygun Sezon', get:d=>d.bestMonths.map(m=>MONTH_NAMES[m]).join(' – ')},
+    {label:'Bütçe Uyumu', get:d=>Math.round(d.scores.budgetScore/5*100)+'%'},
+    {label:'İlgi Eşleşmesi', get:d=>Math.round(d.scores.interestScore/5*100)+'%'},
+    {label:'Deneyim/Maliyet', get:d=>d.expCost.toFixed(1)+' / 5'}
+  ];
+  el.innerHTML = `<div class="compare-table-wrap"><table class="cmp-table">
+    <thead><tr><th></th>${list.map(d=>`<th><div class="cmp-col-head"><span class="cmp-dest-name">${d.country}</span><button class="cmp-remove" data-remove="${d.id}">✕</button></div></th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r=>`<tr><th>${r.label}</th>${list.map(d=>`<td>${r.get(d)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+  el.querySelectorAll('[data-remove]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ toggleCompare(btn.dataset.remove); renderCompare(); });
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   KONAKLAMA: FİLTRELEME + SIRALAMA MOTORU
+   ════════════════════════════════════════════════════════════ */
+function propertyMatchesFilters(p, excludeCat){
+  // Arama çubuğundan gelen konum ön-filtresi
+  if(stayState.heroLocation){
+    const q = stayState.heroLocation.toLowerCase();
+    const hay = (p.city+' '+p.country).toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  // Popüler Filtreler (AND)
+  if(excludeCat!=='popular'){
+    for(const v of stayState.popular){
+      if(v==='allInclusive' && !p.allInclusive) return false;
+      if(v==='star5' && p.starRating!==5) return false;
+      if(v==='nearBeach' && !p.nearBeach) return false;
+      if(v==='breakfastDinner' && !p.breakfastDinner) return false;
+      if(v==='wifi' && !p.wifi) return false;
+    }
+  }
+  // Tesisler (AND)
+  if(excludeCat!=='facilities'){
+    for(const v of stayState.facilities){ if(!p.facilities[v]) return false; }
+  }
+  // Oda Olanakları (AND)
+  if(excludeCat!=='room'){
+    for(const v of stayState.room){ if(!p.roomAmenities[v]) return false; }
+  }
+  // Tesis Tipi (OR / union)
+  if(excludeCat!=='type' && stayState.type.size>0){
+    if(!stayState.type.has(p.type)) return false;
+  }
+  // Ortalama Puan (OR / union — en düşük seçilen eşik)
+  if(excludeCat!=='rating' && stayState.rating.size>0){
+    const minTier = Math.min(...Array.from(stayState.rating).map(Number));
+    if(p.guestRating < minTier) return false;
+  }
+  // Odalar ve yataklar (AND, eşik)
+  if(excludeCat!=='rooms'){
+    if(stayState.minBedrooms>0 && p.bedrooms < stayState.minBedrooms) return false;
+    if(stayState.minBeds>0 && p.beds < stayState.minBeds) return false;
+    if(stayState.minBathrooms>0 && p.bathrooms < stayState.minBathrooms) return false;
+  }
+  return true;
+}
+function getFilteredProperties(excludeCat){
+  return PROPERTIES.filter(p=>propertyMatchesFilters(p, excludeCat));
+}
+function facilityPriceScore(p){
+  const prices = PROPERTIES.map(x=>x.price);
+  const min=Math.min(...prices), max=Math.max(...prices);
+  const priceNorm = max>min ? 1-((p.price-min)/(max-min)) : 0.5;
+  const starNorm = p.starRating ? p.starRating/5 : p.guestRating/10;
+  return starNorm*0.5 + priceNorm*0.3 + (p.guestRating/10)*0.2;
+}
+function sortProperties(list){
+  const arr = list.slice();
+  switch(stayState.sort){
+    case 'price_asc': arr.sort((a,b)=>a.price-b.price); break;
+    case 'price_desc': arr.sort((a,b)=>b.price-a.price); break;
+    case 'rating_desc': arr.sort((a,b)=>b.guestRating-a.guestRating); break;
+    case 'facility_price': arr.sort((a,b)=>facilityPriceScore(b)-facilityPriceScore(a)); break;
+    case 'long_stay': arr.sort((a,b)=>(b.longStayPopular-a.longStayPopular) || (b.guestRating-a.guestRating)); break;
+    default: arr.sort((a,b)=>facilityPriceScore(b)-facilityPriceScore(a));
+  }
+  return arr;
+}
+function ratingTierClass(score){
+  if(score>=9) return 'tier-excellent';
+  if(score>=8) return 'tier-vgood';
+  if(score>=7) return 'tier-good';
+  return 'tier-ok';
+}
+function ratingTierText(score){
+  if(score>=9) return 'Mükemmel';
+  if(score>=8) return 'Çok İyi';
+  if(score>=7) return 'İyi';
+  if(score>=6) return 'Eğlenceli';
+  return 'İdare Eder';
+}
+function stayCardHTML(p){
+  const amenityFlags = [];
+  if(p.wifi) amenityFlags.push('📶 Wi-Fi');
+  if(p.facilities.yuzmeHavuzu) amenityFlags.push('🏊 Havuz');
+  if(p.facilities.otopark) amenityFlags.push('🚗 Otopark');
+  if(p.facilities.spa) amenityFlags.push('💆 Spa');
+  if(p.roomAmenities.balkon) amenityFlags.push('🌇 Balkon');
+  if(p.allInclusive) amenityFlags.push('🍽️ Her Şey Dahil');
+  const stars = p.starRating ? '★'.repeat(p.starRating) : '';
+  return `<div class="stay-card" data-id="${p.id}">
+    <div class="stay-card-banner" style="background:linear-gradient(160deg, ${p.color}, ${p.colorDark})">
+      <div class="stay-card-type-icon">${p.icon}</div>
+      ${stars ? `<div class="stay-card-stars">${stars}</div>` : ''}
+    </div>
+    <div class="stay-card-body">
+      <div class="stay-card-top">
+        <div>
+          ${p.longStayPopular ? '<span class="long-stay-tag">Uzun konaklama için popüler</span>' : ''}
+          <div class="stay-card-name">${p.name}</div>
+          <div class="stay-card-loc">📍 ${p.city}, ${p.country}</div>
+        </div>
+        <span class="stay-card-type-badge">${p.typeLabel}</span>
+      </div>
+      <div class="stay-card-amenities">${amenityFlags.slice(0,5).map(a=>`<span class="amenity-pill">${a}</span>`).join('')}</div>
+      <div class="stay-card-rooms">${p.bedrooms>0?p.bedrooms+' yatak odası · ':''}${p.beds} yatak · ${p.bathrooms} banyo</div>
+      <div class="stay-card-bottom">
+        <div class="stay-rating-badge">
+          <span class="stay-rating-num ${ratingTierClass(p.guestRating)}">${p.guestRating.toFixed(1)}</span>
+          <div>
+            <div class="stay-rating-text">${ratingTierText(p.guestRating)}</div>
+            <div class="stay-rating-reviews">${p.reviewCount} değerlendirme</div>
+          </div>
+        </div>
+        <div class="stay-card-price-wrap">
+          <div class="stay-card-price">€${p.price}</div>
+          <div class="stay-card-price-sub">gecelik</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function countActiveFilters(){
+  return stayState.popular.size + stayState.facilities.size + stayState.room.size + stayState.type.size + stayState.rating.size
+    + (stayState.minBedrooms>0?1:0) + (stayState.minBeds>0?1:0) + (stayState.minBathrooms>0?1:0);
+}
+
+function renderActiveChips(){
+  const chips = [];
+  ['popular','facilities','room','type'].forEach(cat=>{
+    stayState[cat].forEach(v=> chips.push({cat, v, label:FILTER_LABELS[v]||v}));
+  });
+  stayState.rating.forEach(v=> chips.push({cat:'rating', v, label:RATING_TIER_LABELS[v]||v}));
+  if(stayState.minBedrooms>0) chips.push({cat:'rooms-bedrooms', v:'minBedrooms', label:stayState.minBedrooms+'+ Yatak Odası'});
+  if(stayState.minBeds>0) chips.push({cat:'rooms-beds', v:'minBeds', label:stayState.minBeds+'+ Yatak'});
+  if(stayState.minBathrooms>0) chips.push({cat:'rooms-bathrooms', v:'minBathrooms', label:stayState.minBathrooms+'+ Banyo'});
+
+  const el = document.getElementById('activeChips');
+  el.innerHTML = chips.map(c=>`<span class="active-chip" data-chip-cat="${c.cat}" data-chip-val="${c.v}">${c.label}<button type="button">✕</button></span>`).join('');
+  el.querySelectorAll('.active-chip button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const chip = btn.closest('.active-chip');
+      const cat = chip.dataset.chipCat, v = chip.dataset.chipVal;
+      if(cat.startsWith('rooms-')) { stayState[v]=0; }
+      else { stayState[cat].delete(v); syncCheckboxesFromState(); }
+      renderStaysList();
+    });
+  });
+}
+
+function syncCheckboxesFromState(){
+  document.querySelectorAll('#view-stays input[type=checkbox]').forEach(cb=>{
+    const cat = cb.dataset.cat;
+    cb.checked = stayState[cat] ? stayState[cat].has(cb.value) : false;
+  });
+  ['minBedrooms','minBeds','minBathrooms'].forEach(f=>{
+    const stepper = document.querySelector(`.mini-stepper[data-field="${f}"] .mini-stepper-val`);
+    if(stepper) stepper.textContent = stayState[f]>0 ? stayState[f]+'+' : 'Tümü';
+  });
+}
+
+function updateFacetCounts(){
+  document.querySelectorAll('#view-stays input[type=checkbox]').forEach(cb=>{
+    const cat = cb.dataset.cat, val = cb.value;
+    // bu kategori HARİÇ diğer tüm aktif filtrelerle say, + bu seçeneği varmış gibi ekleyip say
+    const base = getFilteredProperties(cat);
+    let count;
+    if(cat==='rating'){
+      count = base.filter(p=>p.guestRating>=Number(val)).length;
+    } else if(cat==='type'){
+      count = base.filter(p=>p.type===val).length;
+    } else if(cat==='popular'){
+      count = base.filter(p=>{
+        if(val==='allInclusive') return p.allInclusive;
+        if(val==='star5') return p.starRating===5;
+        if(val==='nearBeach') return p.nearBeach;
+        if(val==='breakfastDinner') return p.breakfastDinner;
+        if(val==='wifi') return p.wifi;
+      }).length;
+    } else if(cat==='facilities'){
+      count = base.filter(p=>p.facilities[val]).length;
+    } else if(cat==='room'){
+      count = base.filter(p=>p.roomAmenities[val]).length;
+    }
+    const countEl = cb.closest('.check-row').querySelector('.check-count');
+    if(countEl) countEl.textContent = count;
+  });
+}
+
+function renderStaysList(){
+  const filtered = getFilteredProperties(null);
+  const sorted = sortProperties(filtered);
+  stayState.currentList = sorted;
+  const visible = sorted.slice(0, stayState.visibleCount);
+
+  document.getElementById('staysResultCount').textContent = `${filtered.length} tesis bulundu`;
+  document.getElementById('nav-stays-count').textContent = filtered.length;
+
+  if(!visible.length){
+    document.getElementById('staysList').innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">🏨</div>
+      <div class="empty-state-title">Sonuç bulunamadı</div>
+      <div class="empty-state-sub">Bazı filtreleri kaldırmayı dene.</div>
+    </div>`;
+  } else {
+    document.getElementById('staysList').innerHTML = visible.map(stayCardHTML).join('');
+  }
+  document.getElementById('staysLoadMoreWrap').style.display = (filtered.length > stayState.visibleCount) ? 'flex' : 'none';
+
+  renderActiveChips();
+  updateFacetCounts();
+}
+
+/* ════════════════════════════════════════════════════════════
+   TESİS DETAY MODALI
+   ════════════════════════════════════════════════════════════ */
+let stayDetailId = null;
+function stayDetailIndex(){ return stayState.currentList.findIndex(p=>p.id===stayDetailId); }
+
+function openStayDetail(id){
+  stayDetailId = id;
+  renderStayModal();
+  document.getElementById('stayModalBackdrop').classList.add('open');
+}
+function closeStayDetail(){ document.getElementById('stayModalBackdrop').classList.remove('open'); }
+
+function renderStayModal(){
+  const list = stayState.currentList;
+  const idx = stayDetailIndex();
+  const p = list[idx];
+  if(!p) return;
+  document.getElementById('stayModalPosition').textContent = `${idx+1} / ${list.length}`;
+
+  const facilityList = [
+    ['otopark','Otopark'],['restoran','Restoran'],['odaServisi','Oda Servisi'],['fitness','Fitness'],
+    ['havaalaniServisi','Havaalanı Servisi'],['yuzmeHavuzu','Yüzme Havuzu'],['spa','Spa']
+  ];
+  const roomList = [
+    ['manzara','Manzara'],['klima','Klima'],['teras','Teras'],['balkon','Balkon'],['ozelBanyo','Özel Banyo'],
+    ['jakuzi','Jakuzi'],['sesYalitimi','Ses Yalıtımı'],['calismaMasasi','Çalışma Masası'],['tv','TV'],['miniBar','Mini Bar']
+  ];
+  const stars = p.starRating ? '★'.repeat(p.starRating)+'☆'.repeat(5-p.starRating) : '';
+  const nightsTxt = heroSearch.nights ? ` · €${p.price*heroSearch.nights} / ${heroSearch.nights} gece` : '';
+
+  document.getElementById('stayModalBody').innerHTML = `
+    <div class="smd-banner" style="background:linear-gradient(135deg, ${p.color}, ${p.colorDark})">
+      <div class="smd-type">${p.icon} ${p.typeLabel.toUpperCase()}</div>
+      <div class="smd-name">${p.name}</div>
+      <div class="smd-loc">📍 ${p.city}, ${p.country}</div>
+      ${stars ? `<div class="smd-stars">${stars}</div>` : ''}
+    </div>
+    <div class="smd-section">
+      <div class="smd-section-title">Genel Bilgi</div>
+      <div class="smd-rooms-row">
+        <span>🛏️ ${p.bedrooms} yatak odası</span><span>🛌 ${p.beds} yatak</span><span>🚿 ${p.bathrooms} banyo</span>
+      </div>
+      <div class="smd-rooms-row" style="margin-top:9px;flex-wrap:wrap;gap:10px">
+        <span>${p.wifi?'📶 Wi-Fi var':'📶 Wi-Fi yok'}</span>
+        <span>${p.breakfastDinner?'🍽️ Kahvaltı & Akşam Yemeği':'🍽️ Sadece oda'}</span>
+        ${p.allInclusive?'<span>🌴 Her Şey Dahil</span>':''}
+        ${p.nearBeach?'<span>🏖️ Plaja Yakın</span>':''}
+      </div>
+    </div>
+    <div class="smd-section">
+      <div class="smd-section-title">Tesis Olanakları</div>
+      <div class="smd-amenity-grid">
+        ${facilityList.map(([k,label])=>`<div class="smd-amenity ${p.facilities[k]?'on':'off'}">${p.facilities[k]?'✓':'✕'} ${label}</div>`).join('')}
+      </div>
+    </div>
+    <div class="smd-section">
+      <div class="smd-section-title">Oda Olanakları</div>
+      <div class="smd-amenity-grid">
+        ${roomList.map(([k,label])=>`<div class="smd-amenity ${p.roomAmenities[k]?'on':'off'}">${p.roomAmenities[k]?'✓':'✕'} ${label}</div>`).join('')}
+      </div>
+    </div>
+    <div class="smd-price-row">
+      <div class="smd-rating-block">
+        <span class="stay-rating-num ${ratingTierClass(p.guestRating)}" style="font-size:15px">${p.guestRating.toFixed(1)}</span>
+        <div><div class="stay-rating-text">${ratingTierText(p.guestRating)}</div><div class="stay-rating-reviews">${p.reviewCount} değerlendirme</div></div>
+      </div>
+      <div style="text-align:right">
+        <div class="smd-price">€${p.price}</div>
+        <div class="smd-price-sub">gecelik${nightsTxt}</div>
+      </div>
+    </div>`;
+}
+
+function bindStayModalEvents(){
+  document.getElementById('staysList').addEventListener('click', (e)=>{
+    const card = e.target.closest('.stay-card');
+    if(card) openStayDetail(card.dataset.id);
+  });
+  document.getElementById('stayModalClose').addEventListener('click', closeStayDetail);
+  document.getElementById('stayModalBackdrop').addEventListener('click', (e)=>{
+    if(e.target.id==='stayModalBackdrop') closeStayDetail();
+  });
+  document.getElementById('stayModalPrev').addEventListener('click', ()=>{
+    const list = stayState.currentList, idx = stayDetailIndex();
+    if(!list.length) return;
+    stayDetailId = list[(idx-1+list.length)%list.length].id;
+    renderStayModal();
+  });
+  document.getElementById('stayModalNext').addEventListener('click', ()=>{
+    const list = stayState.currentList, idx = stayDetailIndex();
+    if(!list.length) return;
+    stayDetailId = list[(idx+1)%list.length].id;
+    renderStayModal();
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(!document.getElementById('stayModalBackdrop').classList.contains('open')) return;
+    if(e.key==='Escape') closeStayDetail();
+    if(e.key==='ArrowRight') document.getElementById('stayModalNext').click();
+    if(e.key==='ArrowLeft') document.getElementById('stayModalPrev').click();
+  });
+}
+
+function bindStaysEvents(){
+  document.querySelectorAll('#view-stays input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      const cat = cb.dataset.cat;
+      if(cb.checked) stayState[cat].add(cb.value); else stayState[cat].delete(cb.value);
+      stayState.visibleCount = 20;
+      renderStaysList();
+    });
+  });
+
+  document.querySelectorAll('.mini-stepper').forEach(stepper=>{
+    const field = stepper.dataset.field;
+    const valEl = stepper.querySelector('.mini-stepper-val');
+    stepper.querySelectorAll('.mini-stepper-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const dir = parseInt(btn.dataset.dir,10);
+        let v = Math.max(0, Math.min(8, stayState[field]+dir));
+        stayState[field] = v;
+        valEl.textContent = v>0 ? v+'+' : 'Tümü';
+        stayState.visibleCount = 20;
+        renderStaysList();
+      });
+    });
+  });
+
+  document.querySelectorAll('.filter-group-head').forEach(head=>{
+    head.addEventListener('click', ()=> head.closest('.filter-group').classList.toggle('collapsed'));
+  });
+
+  document.getElementById('btn-clear-filters').addEventListener('click', ()=>{
+    stayState.popular.clear(); stayState.facilities.clear(); stayState.room.clear(); stayState.type.clear(); stayState.rating.clear();
+    stayState.minBedrooms=0; stayState.minBeds=0; stayState.minBathrooms=0;
+    stayState.visibleCount=20;
+    syncCheckboxesFromState();
+    renderStaysList();
+    showToast('Tüm filtreler temizlendi','🧹');
+  });
+
+  const sortBtn = document.getElementById('sortBtn');
+  const sortDropdown = document.getElementById('sortDropdown');
+  sortBtn.addEventListener('click', (e)=>{ e.stopPropagation(); sortDropdown.classList.toggle('open'); });
+  document.addEventListener('click', (e)=>{
+    if(!document.getElementById('sortControl').contains(e.target)) sortDropdown.classList.remove('open');
+  });
+  const SORT_LABELS = {recommended:'Önerilen', price_asc:'Fiyat (en düşük)', price_desc:'Fiyat (en yüksek)', rating_desc:'En iyi değerlendirme', facility_price:'Tesis puanı & fiyat', long_stay:'Uzun konaklama'};
+  document.querySelectorAll('input[name=sortOpt]').forEach(r=>{
+    r.addEventListener('change', ()=>{
+      stayState.sort = r.value;
+      document.getElementById('sortBtnLabel').textContent = SORT_LABELS[r.value];
+      renderStaysList();
+      sortDropdown.classList.remove('open');
+    });
+  });
+  document.getElementById('btn-clear-sort').addEventListener('click', ()=>{
+    stayState.sort='recommended';
+    document.querySelector('input[name=sortOpt][value=recommended]').checked = true;
+    document.getElementById('sortBtnLabel').textContent = 'Önerilen';
+    renderStaysList();
+  });
+
+  document.getElementById('btn-load-more').addEventListener('click', ()=>{
+    stayState.visibleCount += 20;
+    renderStaysList();
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   OLAY BAĞLAMA (EVENT WIRING)
+   ════════════════════════════════════════════════════════════ */
+bindOptionGroups();
+bindRealInputs();
+initDatePickers();
+initDestAutocomplete();
+initGuestPicker();
+initHeroSearchButton();
+bindStaysEvents();
+bindStayModalEvents();
+renderStaysList();
+bindGridDelegation('resultsGrid');
+bindGridDelegation('favGrid');
+
+document.getElementById('btn-start').addEventListener('click', ()=>{ showView('wizard'); goToStep(1); });
+document.getElementById('btn-wizard-exit').addEventListener('click', ()=> showView('welcome'));
+document.getElementById('btn-wizard-next').addEventListener('click', ()=>{
+  if(state.step<6){ markStepDone(state.step); goToStep(state.step+1); }
+  else { markStepDone(6); startAnalysis(); }
+});
+document.getElementById('btn-wizard-back').addEventListener('click', ()=>{ if(state.step>1) goToStep(state.step-1); });
+
+document.getElementById('nav-results').addEventListener('click', ()=> showView('results'));
+document.getElementById('nav-stays').addEventListener('click', ()=>{ showView('stays'); });
+document.getElementById('nav-favorites').addEventListener('click', ()=>{ renderFavorites(); showView('favorites'); });
+document.getElementById('nav-compare').addEventListener('click', ()=>{ renderCompare(); showView('compare'); });
+document.getElementById('btn-edit-profile').addEventListener('click', ()=>{ showView('wizard'); goToStep(1); });
+
+document.getElementById('filterBar').addEventListener('click', e=>{
+  const chip = e.target.closest('.filter-chip');
+  if(chip) applySort(chip.dataset.sort);
+});
+
+document.getElementById('btn-detail-back').addEventListener('click', ()=> showView('results'));
+document.getElementById('btn-detail-prev').addEventListener('click', ()=>{
+  const idx = currentDetailIndexInResults();
+  const newIdx = (idx-1+state.results.length)%state.results.length;
+  state.currentDetailId = state.results[newIdx].id; renderDetail();
+});
+document.getElementById('btn-detail-next').addEventListener('click', ()=>{
+  const idx = currentDetailIndexInResults();
+  const newIdx = (idx+1)%state.results.length;
+  state.currentDetailId = state.results[newIdx].id; renderDetail();
+});
+document.addEventListener('keydown', e=>{
+  if(!document.getElementById('view-detail').classList.contains('active')) return;
+  if(e.key==='ArrowRight') document.getElementById('btn-detail-next').click();
+  if(e.key==='ArrowLeft') document.getElementById('btn-detail-prev').click();
+  if(e.key==='Escape') showView('results');
+});
+
+goToStep(1);
+</script>
+
+</body>
+</html>
